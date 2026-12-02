@@ -1,4 +1,78 @@
 // ==========================================================================
+// SECCIÓN 0: SEGURIDAD HTML Y SANITIZACIÓN GLOBAL (window.ToriiSafe)
+// ==========================================================================
+(function() {
+  const MAX_SUB_HTML_LENGTH = 2000;
+  const MAX_SUB_NESTING_DEPTH = 5;
+  const ALLOWED_SUB_TAGS = new Set(["ruby", "rt", "rp", "rb", "br", "i", "b", "em", "strong", "u"]);
+  const DROP_WITH_CONTENT_TAGS = new Set(["script", "style", "iframe", "object", "embed", "svg", "math", "template"]);
+
+  function escapeHtml(str) {
+    if (str === null || str === undefined) return "";
+    return String(str).replace(/[&<>"']/g, function(m) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m];
+    });
+  }
+
+  function serializeSafeNode(node, depth) {
+    if (!node) return "";
+    if (node.nodeType === Node.TEXT_NODE) {
+      return escapeHtml(node.nodeValue || "");
+    }
+    if (node.nodeType !== Node.ELEMENT_NODE) {
+      return "";
+    }
+
+    const tag = node.tagName.toLowerCase();
+    if (DROP_WITH_CONTENT_TAGS.has(tag)) {
+      return "";
+    }
+
+    if (depth >= MAX_SUB_NESTING_DEPTH) {
+      return escapeHtml(node.textContent || "");
+    }
+
+    if (tag === "br") {
+      return "<br>";
+    }
+
+    let childrenHtml = "";
+    const children = node.childNodes;
+    for (let i = 0; i < children.length; i++) {
+      childrenHtml += serializeSafeNode(children[i], depth + 1);
+    }
+
+    if (ALLOWED_SUB_TAGS.has(tag)) {
+      return `<${tag}>${childrenHtml}</${tag}>`;
+    }
+
+    return childrenHtml;
+  }
+
+  function sanitizarSubHtml(html) {
+    if (html === null || html === undefined) return "";
+    let raw = String(html);
+    if (!raw) return "";
+    if (raw.length > MAX_SUB_HTML_LENGTH) {
+      raw = raw.slice(0, MAX_SUB_HTML_LENGTH);
+    }
+
+    const doc = new DOMParser().parseFromString(raw, "text/html");
+    let out = "";
+    const children = doc.body ? doc.body.childNodes : [];
+    for (let i = 0; i < children.length; i++) {
+      out += serializeSafeNode(children[i], 0);
+    }
+    return out;
+  }
+
+  window.ToriiSafe = {
+    escapeHtml,
+    sanitizarSubHtml
+  };
+})();
+
+// ==========================================================================
 // SECCIÓN 0: GESTIÓN GLOBAL DE TEMAS Y PERSONALIZACIÓN (ESTILO WINDOWS)
 // ==========================================================================
 function aplicarTemaGlobal(themeId) {
@@ -293,7 +367,12 @@ function openTermsModal() {
             Nihongo no Torii es una herramienta educativa y visor de lectura y video local para el estudio del idioma japonés. Esta aplicación no aloja, distribuye ni comercializa contenido protegido por derechos de autor en sus servidores. Todo el procesamiento y almacenamiento se realiza exclusivamente de forma local en el navegador del usuario para fines de estudio privado.
           </p>
         </div>
-        <div class="torii-terms-modal-footer">
+        <div class="torii-terms-modal-footer" style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
+          <div style="display:flex; gap:12px; font-size:0.82rem;">
+            <a href="legal.html#terminos" class="torii-footer-link">Términos</a>
+            <a href="legal.html#privacidad" class="torii-footer-link">Privacidad</a>
+            <a href="legal.html#creditos" class="torii-footer-link">Créditos</a>
+          </div>
           <button type="button" class="torii-terms-modal-btn">Entendido</button>
         </div>
       </div>
@@ -317,10 +396,16 @@ function openTermsModal() {
 }
 window.openTermsModal = openTermsModal;
 
-// Delegación global para cualquier botón o enlace con .torii-footer-btn, .torii-footer-link o #btn-open-terms-modal
+// Delegación global para botones de modal de términos (#btn-open-terms-modal o .torii-footer-btn sin href a legal.html)
 document.addEventListener('click', function(e) {
   const target = e.target.closest('.torii-footer-btn, .torii-footer-link, #btn-open-terms-modal');
   if (target) {
+    if (target.tagName === 'A') {
+      const href = target.getAttribute('href') || '';
+      if (href.includes('legal.html')) {
+        return;
+      }
+    }
     e.preventDefault();
     openTermsModal();
   }

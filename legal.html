@@ -1,0 +1,332 @@
+<!--
+  AVISO IMPORTANTE:
+  Los textos de esta página (Términos de Uso, Aviso de Privacidad y Créditos) son PLANTILLAS
+  informativas que el propietario del sitio debe revisar y adaptar antes de su publicación definitiva.
+  No constituyen asesoría legal.
+-->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Información Legal, Privacidad y Créditos - Nihongo no Torii</title>
+  <link rel="icon" type="image/x-icon" href="ToriiIcon.ico" />
+  <link rel="shortcut icon" href="ToriiIcon.ico" />
+  <link rel="stylesheet" href="styles.css" />
+  <script src="js/config-global.js"></script>
+  <style>
+    .legal-main {
+      max-width: 960px;
+      margin: 28px auto 48px;
+      padding: 0 18px;
+    }
+    .legal-nav-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+    .legal-nav-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 600;
+      background: rgba(0, 0, 0, 0.05);
+      color: inherit;
+      border: 1px solid rgba(0, 0, 0, 0.12);
+      transition: all 0.2s ease;
+    }
+    body.dark-mode .legal-nav-pill {
+      background: rgba(255, 255, 255, 0.07);
+      border-color: rgba(255, 255, 255, 0.14);
+    }
+    .legal-nav-pill:hover {
+      border-color: var(--accent, #ff9447);
+      color: var(--accent, #ff9447);
+    }
+    .legal-card {
+      background: rgba(255, 255, 255, 0.88);
+      border: 1px solid rgba(0, 0, 0, 0.1);
+      border-radius: 16px;
+      padding: 24px 26px;
+      margin-bottom: 24px;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.06);
+      scroll-margin-top: 90px;
+    }
+    body.dark-mode .legal-card {
+      background: rgba(15, 23, 42, 0.82);
+      border-color: rgba(255, 255, 255, 0.1);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.32);
+    }
+    .legal-card h2 {
+      margin-top: 0;
+      margin-bottom: 12px;
+      font-size: 1.35rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .legal-card h3 {
+      margin-top: 18px;
+      margin-bottom: 8px;
+      font-size: 1.02rem;
+    }
+    .legal-card p,
+    .legal-card li {
+      line-height: 1.65;
+      font-size: 0.94rem;
+      opacity: 0.92;
+    }
+    .legal-card ul {
+      padding-left: 20px;
+      margin: 8px 0 14px;
+    }
+    .legal-table-wrap {
+      overflow-x: auto;
+      margin-top: 12px;
+    }
+    .legal-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+    .legal-table th,
+    .legal-table td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+      vertical-align: top;
+    }
+    body.dark-mode .legal-table th,
+    body.dark-mode .legal-table td {
+      border-bottom-color: rgba(255, 255, 255, 0.1);
+    }
+    .legal-table th {
+      font-weight: 700;
+      background: rgba(0, 0, 0, 0.04);
+    }
+    body.dark-mode .legal-table th {
+      background: rgba(255, 255, 255, 0.05);
+    }
+    .legal-table a {
+      color: var(--accent, #ff9447);
+      word-break: break-word;
+    }
+    .legal-note {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 0.86rem;
+      line-height: 1.55;
+      background: rgba(245, 158, 11, 0.1);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+    }
+  </style>
+</head>
+<body>
+<header class="main-header">
+  <div class="header-brand">
+    <a href="index.html" class="nav-logo">
+      <img src="image/logonnt.png" alt="Logo">
+    </a>
+    <h1 class="logo-text">Nihongo no Torii</h1>
+  </div>
+
+  <button class="hamburger" onclick="toggleMenu()">☰</button>
+
+  <nav id="menu" class="top-nav">
+    <a href="index.html">Inicio</a>
+    <a href="tabla-hiragana.html">Tablas Kana</a>
+    <a href="LecTorii.html">LecTorii</a>
+    <a href="ToriiTV.html">ToriiTV</a>
+    <a href="jlpt-simulador.html">Simulador JLPT</a>
+    <button id="dark-mode-toggle" class="theme-toggle-btn" onclick="toggleDarkMode()" aria-label="Alternar modo claro y oscuro" title="Lámpara Chochin (明 / 暗)">
+      <div id="lantern-assembly" class="lantern-assembly is-lit idle-sway">
+        <div class="wood-cap top"></div>
+        <div id="lantern-body" class="lantern-body">
+          <div class="bamboo-ribs"></div>
+          <div class="flame-core"></div>
+          <span id="lantern-kanji" class="lantern-kanji">明</span>
+        </div>
+        <div class="wood-cap bottom"></div>
+        <div class="tassel-skirt"></div>
+      </div>
+    </button>
+  </nav>
+</header>
+
+<main class="legal-main">
+  <div class="legal-nav-pills">
+    <a href="#terminos" class="legal-nav-pill">⚖️ Términos de Uso</a>
+    <a href="#privacidad" class="legal-nav-pill">🔒 Aviso de Privacidad</a>
+    <a href="#creditos" class="legal-nav-pill">📜 Créditos y Licencias</a>
+  </div>
+
+  <!-- SECCIÓN 1: TÉRMINOS Y CONDICIONES -->
+  <section id="terminos" class="legal-card">
+    <h2><span>⚖️</span> Términos y Condiciones de Uso</h2>
+    <p>
+      <strong>Nihongo no Torii</strong> es un proyecto educativo gratuito orientado al estudio y práctica del idioma japonés. Al utilizar este sitio web aceptas las siguientes condiciones:
+    </p>
+    <ul>
+      <li>
+        <strong>Uso educativo gratuito:</strong> Las herramientas del sitio (tablas de kana, lector de manga, reproductor de video con subtítulos y simulador de práctica) se ofrecen sin costo con fines de aprendizaje personal.
+      </li>
+      <li>
+        <strong>Contenido y derechos de terceros:</strong> Las marcas, obras, libros, ilustraciones, tipografías o materiales de terceros mostrados o enlazados pertenecen a sus respectivos autores y titulares de derechos.
+      </li>
+      <li>
+        <strong>Simulador JLPT no oficial:</strong> Los exámenes de práctica, puntajes, medallas y certificados generados en el simulador JLPT son exclusivamente de práctica educativa y <strong>no tienen validez oficial</strong> ni están avalados por la Fundación Japón (Japan Foundation) ni por JEES.
+      </li>
+      <li>
+        <strong>Responsabilidad sobre archivos cargados:</strong> El usuario es el único responsable de los archivos que cargue desde su equipo (archivos de manga `.cbz`/`.zip`, imágenes, archivos `.mokuro`, subtítulos `.srt`/`.ass` o videos) y declara contar con el derecho o autorización necesaria para utilizarlos. Nihongo no Torii no aloja, distribuye ni verifica el contenido cargado localmente por el usuario.
+      </li>
+      <li>
+        <strong>Sin garantías:</strong> El sitio se proporciona «tal cual» («as is»), sin garantías explícitas o implícitas de disponibilidad continua, exactitud académica o ausencia de errores.
+      </li>
+    </ul>
+  </section>
+
+  <!-- SECCIÓN 2: AVISO DE PRIVACIDAD (MÉXICO) -->
+  <section id="privacidad" class="legal-card">
+    <h2><span>🔒</span> Aviso de Privacidad (México)</h2>
+    <p>
+      En cumplimiento con los principios de transparencia aplicables en México respecto al tratamiento de datos personales, te informamos cómo funciona el almacenamiento y procesamiento de información en <strong>Nihongo no Torii</strong>:
+    </p>
+
+    <h3>1. Datos almacenados localmente en tu navegador</h3>
+    <p>
+      La mayor parte de tus datos —incluyendo tu perfil de usuario, progreso de estudio, logros, tarjetas minadas, ajustes de interfaz y archivos de manga o subtítulos cargados— se guardan <strong>exclusivamente en tu navegador</strong> mediante <code>localStorage</code> e <code>IndexedDB</code>, y no se envían ni almacenan en ningún servidor propio de Nihongo no Torii.
+    </p>
+
+    <h3>2. Servicios de terceros</h3>
+    <p>Al utilizar ciertas funciones del sitio, tu navegador realiza peticiones a servicios externos que pueden recibir datos técnicos (como tu dirección IP o el contenido necesario para la función):</p>
+    <ul>
+      <li><strong>Google Fonts:</strong> recibe tu dirección IP al descargar tipografías web.</li>
+      <li><strong>Google Translate:</strong> recibe el texto de los subtítulos o frases cuando solicitas traducción automática.</li>
+      <li><strong>CDN de Plyr y jsDelivr:</strong> reciben tu dirección IP al cargar la librería del reproductor Plyr, <code>kuromoji.js</code> o los trazos SVG de KanjiVG.</li>
+      <li><strong>YouTube embebido:</strong> si reproduces videos integrados de YouTube, aplican las políticas de privacidad y cookies de Google/YouTube.</li>
+      <li><strong>AnkiConnect:</strong> la comunicación con Anki se realiza de forma local en tu propio equipo (<code>127.0.0.1:8765</code>) y no sale hacia servidores externos.</li>
+    </ul>
+
+    <h3>3. Cómo borrar tus datos</h3>
+    <p>
+      Puedes eliminar toda tu información en cualquier momento desde las opciones de tu navegador borrando los datos del sitio (<em>Cookies y datos de sitios</em> / <em>Almacenamiento local e IndexedDB</em>) o eliminando los elementos manualmente dentro de la biblioteca y el perfil.
+    </p>
+
+    <h3>4. Contacto</h3>
+    <p>
+      Para dudas o solicitudes relacionadas con este aviso de privacidad, puedes escribir a: <strong>[correo de contacto]</strong>.
+    </p>
+  </section>
+
+  <!-- SECCIÓN 3: CRÉDITOS Y LICENCIAS -->
+  <section id="creditos" class="legal-card">
+    <h2><span>📜</span> Créditos y Licencias de Terceros</h2>
+    <p>
+      Nihongo no Torii utiliza las siguientes librerías, recursos lingüísticos, tipografías y activos de terceros:
+    </p>
+
+    <div class="legal-table-wrap">
+      <table class="legal-table">
+        <thead>
+          <tr>
+            <th>Recurso / Proyecto</th>
+            <th>Uso en el sitio</th>
+            <th>Licencia y Aviso</th>
+            <th>Enlace</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>kuromoji.js</strong></td>
+            <td>Tokenización morfológica de japonés y generación de furigana en ToriiTV.</td>
+            <td>Apache License 2.0</td>
+            <td><a href="https://github.com/takuyaa/kuromoji.js" target="_blank" rel="noopener noreferrer">github.com/takuyaa/kuromoji.js</a></td>
+          </tr>
+          <tr>
+            <td><strong>Diccionario IPADIC (carpeta <code>dict/</code>)</strong></td>
+            <td>Diccionario léxico utilizado por kuromoji.js para lecturas en kana.</td>
+            <td>
+              Licencia IPADIC / NAIST (permisiva).<br>
+              <small>Copyright (C) 2000-2003 Nara Institute of Science and Technology (NAIST) / ICOT. Se distribuye sin garantías. [VERIFICAR texto exacto de aviso según distribución de kuromoji]</small>
+            </td>
+            <td><a href="https://sourceforge.net/projects/mecab/" target="_blank" rel="noopener noreferrer">mecab / ipadic</a></td>
+          </tr>
+          <tr>
+            <td><strong>Plyr</strong></td>
+            <td>Reproductor de video personalizado en ToriiTV.</td>
+            <td>MIT License</td>
+            <td><a href="https://github.com/sampotts/plyr" target="_blank" rel="noopener noreferrer">github.com/sampotts/plyr</a></td>
+          </tr>
+          <tr>
+            <td><strong>JSZip (v3.10.1)</strong></td>
+            <td>Lectura y empaquetado de archivos <code>.cbz</code> / <code>.zip</code> en LecTorii (usa <code>pako</code>, MIT).</td>
+            <td>Doble licencia: MIT License o GPLv3 (c) 2009-2016 Stuart Knightley</td>
+            <td><a href="https://stuk.github.io/jszip/" target="_blank" rel="noopener noreferrer">stuk.github.io/jszip</a></td>
+          </tr>
+          <tr>
+            <td><strong>panzoom</strong></td>
+            <td>Zoom y desplazamiento de páginas en el lector de manga (<code>js/panzoom.min.js</code>).</td>
+            <td>MIT License <em>[VERIFICAR: el archivo minificado local no incluye cabecera de licencia]</em></td>
+            <td><a href="https://github.com/anvaka/panzoom" target="_blank" rel="noopener noreferrer">github.com/anvaka/panzoom</a></td>
+          </tr>
+          <tr>
+            <td><strong>KanjiVG</strong></td>
+            <td>Animación de orden de trazos en tablas de Kana (cargado desde <code>cdn.jsdelivr.net/gh/KanjiVG/kanjivg</code> en <code>js/kana-interactivo.js</code>).</td>
+            <td>CC BY-SA 3.0 — Datos vectoriales de trazos por Ulrich Apel.</td>
+            <td><a href="https://kanjivg.tagaini.net/" target="_blank" rel="noopener noreferrer">kanjivg.tagaini.net</a></td>
+          </tr>
+          <tr>
+            <td><strong>Mokuro</strong></td>
+            <td>Herramienta externa en <code>tools/mokuro/</code> para generar archivos OCR <code>.mokuro</code> consumidos por el lector.</td>
+            <td>GPL-3.0 License</td>
+            <td><a href="https://github.com/kha-white/mokuro" target="_blank" rel="noopener noreferrer">github.com/kha-white/mokuro</a></td>
+          </tr>
+          <tr>
+            <td><strong>Google Fonts</strong></td>
+            <td>Tipografías web japonesas y latinas (Noto Sans JP, M PLUS Rounded 1c, Shippori Mincho, Zen Maru Gothic, Zen Kaku Gothic New, DotGothic16, BIZ UDMincho, Outfit).</td>
+            <td>SIL Open Font License (OFL) 1.1</td>
+            <td><a href="https://fonts.google.com/" target="_blank" rel="noopener noreferrer">fonts.google.com</a></td>
+          </tr>
+          <tr>
+            <td><strong>Fuentes IntroRust (<code>fonts/IntroRust*.otf</code>)</strong></td>
+            <td>Tipografía decorativa en la carpeta <code>fonts/</code>.</td>
+            <td>
+              <em>[VERIFICAR]</em> Los archivos <code>fonts/readme.txt</code> y <code>fonts/readme.html</code> provienen de <code>daFont.Style</code> (<code>DafontStyle.io</code>), indican «Free for Personal &amp; Commercial Use (check per font)» y remiten a leer la licencia individual, pero no incluyen el EULA original del autor (Fontfabric).
+            </td>
+            <td><a href="https://dafontstyle.io/" target="_blank" rel="noopener noreferrer">dafontstyle.io</a></td>
+          </tr>
+          <tr>
+            <td><strong>Música ambiental (<code>audio/musicafondo/</code>)</strong></td>
+            <td>Pistas de música de fondo para estudio en el reproductor del sitio.</td>
+            <td>Autor: [autor] · Fuente: [enlace] · Licencia: [licencia]</td>
+            <td>[enlace]</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="legal-note">
+      <strong>Nota de atribución KanjiVG:</strong> Las animaciones de trazos de caracteres en este sitio utilizan datos de <a href="https://kanjivg.tagaini.net/" target="_blank" rel="noopener noreferrer">KanjiVG</a> (© Ulrich Apel), licenciados bajo <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener noreferrer">Creative Commons Attribution-ShareAlike 3.0 (CC BY-SA 3.0)</a>.
+    </div>
+  </section>
+</main>
+
+<footer class="torii-compact-footer">
+  <span class="torii-footer-copy">© Nihongo no Torii</span>
+  <span class="torii-footer-sep">·</span>
+  <a href="legal.html#terminos" class="torii-footer-btn">⚖️ Términos y Condiciones de Uso</a>
+  <span class="torii-footer-sep">·</span>
+  <a href="legal.html#privacidad" class="torii-footer-link">Privacidad</a>
+  <span class="torii-footer-sep">·</span>
+  <a href="legal.html#creditos" class="torii-footer-link">Créditos</a>
+</footer>
+
+<script src="scripts.js"></script>
+</body>
+</html>

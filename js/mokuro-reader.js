@@ -2726,12 +2726,12 @@
     overlay.innerHTML = `
       <div class="next-vol-card">
         <div class="next-vol-cover-wrap">
-          <img src="${nextVol.coverDataUrl || (window.ToriiMangaDB && window.ToriiMangaDB.COVER_PLACEHOLDER) || ''}" alt="Portada siguiente tomo" class="next-vol-cover">
+          <img src="${escapeHtml(nextVol.coverDataUrl || (window.ToriiMangaDB && window.ToriiMangaDB.COVER_PLACEHOLDER) || '')}" alt="Portada siguiente tomo" class="next-vol-cover">
         </div>
         <div class="next-vol-info">
           <span class="next-vol-badge">✅ Tomo terminado</span>
-          <h3 class="next-vol-title">${nextVol.title || ''}</h3>
-          <p class="next-vol-subtitle">${nextVol.volume || 'Siguiente tomo'}</p>
+          <h3 class="next-vol-title">${escapeHtml(nextVol.title || '')}</h3>
+          <p class="next-vol-subtitle">${escapeHtml(nextVol.volume || 'Siguiente tomo')}</p>
           <button id="btn-continue-next-vol" class="btn-continue-next-vol">
             <span></span> Continuar al siguiente tomo
           </button>

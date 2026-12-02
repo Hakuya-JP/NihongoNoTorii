@@ -169,8 +169,8 @@ function initSubtitleEditorModule() {
         id: idx + 1,
         inicio: Number(s.inicio) || 0,
         fin: Number(s.fin) || 0,
-        texto: (s.texto || "").replace(/<br\s*\/?>/gi, " ").trim(),
-        textoFurigana: s.textoFurigana || "",
+        texto: (window.ToriiSafe ? window.ToriiSafe.sanitizarSubHtml(s.texto || "") : (s.texto || "")).replace(/<br\s*\/?>/gi, " ").trim(),
+        textoFurigana: window.ToriiSafe ? window.ToriiSafe.sanitizarSubHtml(s.textoFurigana || "") : (s.textoFurigana || ""),
         traduccion: s.traduccion || ""
       }));
       renderTable();
@@ -189,8 +189,8 @@ function initSubtitleEditorModule() {
         id: idx + 1,
         inicio: Number(s.inicio) || 0,
         fin: Number(s.fin) || 0,
-        texto: (s.texto || "").replace(/<br\s*\/?>/gi, " ").trim(),
-        textoFurigana: s.textoFurigana || "",
+        texto: (window.ToriiSafe ? window.ToriiSafe.sanitizarSubHtml(s.texto || "") : (s.texto || "")).replace(/<br\s*\/?>/gi, " ").trim(),
+        textoFurigana: window.ToriiSafe ? window.ToriiSafe.sanitizarSubHtml(s.textoFurigana || "") : (s.textoFurigana || ""),
         traduccion: s.traduccion || ""
       }));
       renderTable();
@@ -285,10 +285,10 @@ function initSubtitleEditorModule() {
           <span class="sub-dur-pill">${formatDuration(sub.inicio, sub.fin)}</span>
         </td>
         <td class="col-text-jp">
-          <textarea class="sub-textarea sub-text-jp" data-index="${index}" data-field="texto" placeholder="Escribe el subtítulo en japonés..." rows="1">${sub.texto || ""}</textarea>
+          <textarea class="sub-textarea sub-text-jp" data-index="${index}" data-field="texto" placeholder="Escribe el subtítulo en japonés..." rows="1">${window.ToriiSafe ? window.ToriiSafe.escapeHtml(sub.texto || "") : (sub.texto || "")}</textarea>
         </td>
         <td class="col-text-es">
-          <textarea class="sub-textarea sub-text-es" data-index="${index}" data-field="traduccion" placeholder="Traducción al español (para Anki)..." rows="1">${sub.traduccion || ""}</textarea>
+          <textarea class="sub-textarea sub-text-es" data-index="${index}" data-field="traduccion" placeholder="Traducción al español (para Anki)..." rows="1">${window.ToriiSafe ? window.ToriiSafe.escapeHtml(sub.traduccion || "") : (sub.traduccion || "")}</textarea>
         </td>
         <td class="col-actions">
           <div class="sub-row-actions">

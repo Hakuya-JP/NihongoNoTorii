@@ -1,0 +1,27 @@
+1
+00:00:01,000 --> 00:00:04,000
+<img src=x onerror=alert(1)>
+
+2
+00:00:05,000 --> 00:00:08,000
+<script>alert(2)</script>
+
+3
+00:00:09,000 --> 00:00:12,000
+<svg onload=alert(3)>
+
+4
+00:00:13,000 --> 00:00:16,000
+<ruby onclick="alert(4)">漢<rt onmouseover="alert(5)">かん</rt></ruby>
+
+5
+00:00:17,000 --> 00:00:20,000
+<a href="javascript:alert(6)">click</a>
+
+6
+00:00:21,000 --> 00:00:24,000
+<iframe src="javascript:alert(7)"></iframe>
+
+7
+00:00:25,000 --> 00:00:30,000
+今日は天気がいいですね

@@ -783,9 +783,28 @@ body:not(.dark-mode) .torii-compact-footer {
   font-weight: 500;
   cursor: pointer;
   outline: none;
+  text-decoration: none;
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
   line-height: 1.4;
+}
+
+.torii-footer-link {
+  color: var(--texto-secundario, #cbd5e1);
+  text-decoration: none;
+  font-size: 0.74rem;
+  font-weight: 500;
+  padding: 2px 4px;
+  transition: color 0.2s ease;
+}
+
+body:not(.dark-mode) .torii-footer-link {
+  color: #475569;
+}
+
+.torii-footer-link:hover {
+  color: var(--accent, #ff9447);
+  text-decoration: underline;
 }
 
 body:not(.dark-mode) .torii-footer-btn {

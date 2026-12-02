@@ -452,11 +452,20 @@ function renderUserProfileUI() {
 
   const infoNivel = typeof calcularInfoNivel === "function" ? calcularInfoNivel(userProfile.xp || 0) : { level: 1, titulo: "Aprendiz" };
 
+  const safeAvatarUrl = (() => {
+    const av = (userProfile.avatar || "").trim();
+    const low = av.toLowerCase();
+    if (low.startsWith("http://") || low.startsWith("https://") || (low.startsWith("data:image/") && !low.startsWith("data:image/svg+xml"))) {
+      return av;
+    }
+    return "";
+  })();
+  const escAvatar = window.ToriiSafe ? window.ToriiSafe.escapeHtml(safeAvatarUrl) : safeAvatarUrl;
+
   // Renderizar Avatar de la página principal (perfil.html)
   if (avatarDisplay) {
-    const isUrl = userProfile.avatar && (userProfile.avatar.startsWith("http://") || userProfile.avatar.startsWith("https://") || userProfile.avatar.startsWith("data:image/"));
-    if (isUrl) {
-      avatarDisplay.innerHTML = `<img src="${userProfile.avatar}" alt="Avatar" style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%;">`;
+    if (escAvatar) {
+      avatarDisplay.innerHTML = `<img src="${escAvatar}" alt="Avatar" style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%;">`;
     } else {
       avatarDisplay.textContent = userProfile.avatar || "⛩️";
     }
@@ -465,9 +474,8 @@ function renderUserProfileUI() {
   // Renderizar Avatar en la barra de navegación superior (Global en todas las páginas)
   const navAvatarBox = document.getElementById("nav-avatar-box");
   if (navAvatarBox) {
-    const isUrl = userProfile.avatar && (userProfile.avatar.startsWith("http://") || userProfile.avatar.startsWith("https://") || userProfile.avatar.startsWith("data:image/"));
-    if (isUrl) {
-      navAvatarBox.innerHTML = `<img src="${userProfile.avatar}" alt="Perfil" class="nav-avatar-img">`;
+    if (escAvatar) {
+      navAvatarBox.innerHTML = `<img src="${escAvatar}" alt="Perfil" class="nav-avatar-img">`;
     } else {
       navAvatarBox.textContent = userProfile.avatar || "⛩️";
     }

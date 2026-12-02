@@ -469,7 +469,8 @@ function initVideoPlayerModule() {
               const currentTime = video.currentTime;
               const subActual = subtitulos.find(s => currentTime >= (s.inicio + timeOffset) && currentTime <= (s.fin + timeOffset));
               if (subActual) {
-                overlaySub.innerHTML = subActual.textoFurigana || subActual.texto;
+                const rawSubHtml = subActual.textoFurigana || subActual.texto;
+                overlaySub.innerHTML = window.ToriiSafe ? window.ToriiSafe.sanitizarSubHtml(rawSubHtml) : "";
               }
             }
           }
@@ -524,23 +525,31 @@ function initVideoPlayerModule() {
     return (c >= 0x4E00 && c <= 0x9FAF) || (c >= 0x3400 && c <= 0x4DBF);
   }
 
+  function escapeSubText(str) {
+    return window.ToriiSafe ? window.ToriiSafe.escapeHtml(str) : "";
+  }
+
+  function sanitizeSub(html) {
+    return window.ToriiSafe ? window.ToriiSafe.sanitizarSubHtml(html) : "";
+  }
+
   /**
    * Dado un token de Kuromoji, devuelve HTML con <ruby> SOLO sobre la parte kanji.
    * Para tokens mixtos (kanji + okurigana, ej: 住んで → すんで) recorta el sufijo
    * kana compartido entre surface_form y reading, y solo wrappea la parte kanji.
    */
   function tokenToRuby(surface, reading) {
-    if (!reading || reading === "*") return surface;
+    if (!reading || reading === "*") return escapeSubText(surface);
 
     const hReading = katakanaToHiragana(reading);
     const chars = [...surface];
 
     // Sin kanji → texto plano
-    if (!chars.some(esKanji)) return surface;
+    if (!chars.some(esKanji)) return escapeSubText(surface);
 
     // Todo kanji → wrap completo
     if (chars.every(esKanji)) {
-      return `<ruby>${surface}<rt>${hReading}</rt></ruby>`;
+      return `<ruby>${escapeSubText(surface)}<rt>${escapeSubText(hReading)}</rt></ruby>`;
     }
 
     // Mixto: recortar okurigana sufijo coincidente
@@ -559,36 +568,50 @@ function initVideoPlayerModule() {
     const parteOkuri  = chars.slice(chars.length - sufijo).join("");
     const lecturaKanji = readingChars.slice(0, readingChars.length - sufijo).join("");
 
-    if (!parteKanji || ![...parteKanji].some(esKanji)) return surface;
+    if (!parteKanji || ![...parteKanji].some(esKanji)) return escapeSubText(surface);
 
-    return `<ruby>${parteKanji}<rt>${lecturaKanji}</rt></ruby>${parteOkuri}`;
+    return `<ruby>${escapeSubText(parteKanji)}<rt>${escapeSubText(lecturaKanji)}</rt></ruby>${escapeSubText(parteOkuri)}`;
   }
 
   /**
-   * Procesa el texto de un subtítulo y devuelve HTML con <ruby> sobre cada kanji.
-   * Preserva los saltos de línea (<br>) y el resto del HTML intacto.
+   * Procesa el texto de un subtítulo y devuelve HTML seguro con <ruby> sobre cada kanji.
+   * Sanitiza primero con DOMParser y solo tokeniza nodos de texto fuera de <ruby>/<rt>/<rp>.
    */
   function agregarFurigana(texto) {
-    if (!kuromojiTokenizer || !texto) return texto;
+    const safeHtml = sanitizeSub(texto);
+    if (!kuromojiTokenizer || !safeHtml) return safeHtml;
 
-    // Si ya contiene etiquetas <ruby>, respetarlas
-    if (texto.includes("<ruby") || texto.includes("<rt>")) {
-      return texto;
+    const doc = new DOMParser().parseFromString(safeHtml, "text/html");
+
+    function processNode(node, inRuby) {
+      if (!node) return "";
+      if (node.nodeType === Node.TEXT_NODE) {
+        const val = node.nodeValue || "";
+        if (inRuby || !val.trim()) {
+          return escapeSubText(val);
+        }
+        const tokens = kuromojiTokenizer.tokenize(val);
+        return tokens.map(t => tokenToRuby(t.surface_form, t.reading)).join("");
+      }
+      if (node.nodeType !== Node.ELEMENT_NODE) return "";
+
+      const tag = node.tagName.toLowerCase();
+      if (tag === "br") return "<br>";
+
+      const childInRuby = inRuby || tag === "ruby" || tag === "rt" || tag === "rp";
+      let inner = "";
+      for (let i = 0; i < node.childNodes.length; i++) {
+        inner += processNode(node.childNodes[i], childInRuby);
+      }
+      return `<${tag}>${inner}</${tag}>`;
     }
 
-    const partes = texto.split(/(<[^>]+>)/g);
-
-    const resultado = partes.map(parte => {
-      if (parte.startsWith("<") && parte.endsWith(">")) {
-        return parte;
-      }
-      if (!parte.trim()) return parte;
-
-      const tokens = kuromojiTokenizer.tokenize(parte);
-      return tokens.map(t => tokenToRuby(t.surface_form, t.reading)).join("");
-    });
-
-    return resultado.join("");
+    let out = "";
+    const bodyChildren = doc.body ? doc.body.childNodes : [];
+    for (let i = 0; i < bodyChildren.length; i++) {
+      out += processNode(bodyChildren[i], false);
+    }
+    return out;
   }
 
   /**
@@ -834,7 +857,7 @@ function initVideoPlayerModule() {
         id: result.length + 1,
         inicio: timeToSeconds(match[1]),
         fin: timeToSeconds(match[2]),
-        texto: match[3].replace(/\n/g, "<br>")
+        texto: sanitizeSub(match[3].replace(/\n/g, "<br>"))
       });
     }
 
@@ -861,7 +884,7 @@ function initVideoPlayerModule() {
             id: result.length + 1,
             inicio: assTimeToSeconds(startStr),
             fin: assTimeToSeconds(endStr),
-            texto: text
+            texto: sanitizeSub(text)
           });
         }
       }
@@ -914,7 +937,7 @@ function initVideoPlayerModule() {
 
       lineDiv.innerHTML = `
         <span class="sub-time">${formatTime(sub.inicio + timeOffset)}</span>
-        <div class="sub-text">${sub.textoFurigana || sub.texto}</div>
+        <div class="sub-text">${sanitizeSub(sub.textoFurigana || sub.texto)}</div>
         <button class="btn-anki-star" title="Enviar minado a Anki">☆</button>
       `;
 
@@ -1073,7 +1096,7 @@ function initVideoPlayerModule() {
 
     if (overlaySub) {
       if (subActual) {
-        overlaySub.innerHTML = subActual.textoFurigana || subActual.texto;
+        overlaySub.innerHTML = sanitizeSub(subActual.textoFurigana || subActual.texto);
       } else if (currentTime > 0) {
         overlaySub.innerHTML = "";
       }
@@ -1543,7 +1566,13 @@ function initVideoPlayerModule() {
   // API EXPUESTA PARA EL ESTUDIO Y EDITOR DE SUBTÍTULOS DE TORIITV
   // ------------------------------------------------------------------
   window.toriiSetSubtitles = function(nuevosSubtitulos, forzarRender = true) {
-    subtitulos = Array.isArray(nuevosSubtitulos) ? nuevosSubtitulos : [];
+    subtitulos = Array.isArray(nuevosSubtitulos)
+      ? nuevosSubtitulos.map((s) => ({
+          ...s,
+          texto: sanitizeSub(s && s.texto),
+          textoFurigana: s && s.textoFurigana ? sanitizeSub(s.textoFurigana) : ""
+        }))
+      : [];
     window.subtitlesData = subtitulos;
     if (forzarRender) {
       if (typeof asociarTraduccionesES === "function") asociarTraduccionesES();
@@ -1556,7 +1585,7 @@ function initVideoPlayerModule() {
           ? toriiPlayer.currentTime
           : video.currentTime;
         const subActual = subtitulos.find(s => currentTime >= (s.inicio + timeOffset) && currentTime <= (s.fin + timeOffset));
-        overlaySub.innerHTML = subActual ? (subActual.textoFurigana || subActual.texto) : "";
+        overlaySub.innerHTML = subActual ? sanitizeSub(subActual.textoFurigana || subActual.texto) : "";
       }
     }
   };

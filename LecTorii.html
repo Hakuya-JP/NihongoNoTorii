@@ -92,14 +92,6 @@
           <span class="nav-btn-kanji">小説</span>
           <span class="nav-btn-tooltip">Novelas (小説)</span>
         </button>
-
-        <div class="lectorii-nav-sep" role="separator"></div>
-
-        <!-- 5. Configuración -->
-        <button type="button" id="btn-nav-settings" class="lectorii-nav-btn" title="Configuración" aria-label="Configuración">
-          <span class="nav-btn-icon">⚙️</span>
-          <span class="nav-btn-tooltip">Configuración</span>
-        </button>
       </div>
     </div>
 
@@ -151,7 +143,11 @@
 <footer class="torii-compact-footer">
   <span class="torii-footer-copy">© Nihongo no Torii</span>
   <span class="torii-footer-sep">·</span>
-  <button type="button" class="torii-footer-btn">⚖️ Términos y Condiciones de Uso</button>
+  <a href="legal.html#terminos" class="torii-footer-btn">⚖️ Términos y Condiciones de Uso</a>
+  <span class="torii-footer-sep">·</span>
+  <a href="legal.html#privacidad" class="torii-footer-link">Privacidad</a>
+  <span class="torii-footer-sep">·</span>
+  <a href="legal.html#creditos" class="torii-footer-link">Créditos</a>
 </footer>
 
 <!-- =========================================================================
@@ -478,7 +474,7 @@
         <div>
           <strong style="font-size:0.95rem; display:block; margin-bottom:4px;">Almacenamiento Local Seguro</strong>
           <p style="margin:0; font-size:0.85rem; color:#666; line-height:1.4;">
-            Los archivos cargados desde tu equipo se guardan solo en tu navegador (IndexedDB). Al importar por enlace, el archivo puede pasar por el servidor de la app (sin almacenarse) antes de guardarse en el navegador.
+            Los archivos cargados desde tu equipo se guardan únicamente en tu navegador (IndexedDB), sin enviarse a ningún servidor.
           </p>
           <label style="display:flex; align-items:center; gap:8px; margin-top:8px; font-size:0.85rem; font-weight:700; cursor:pointer;">
             <input type="checkbox" id="chk-trust-site" checked /> Confío en esta página (no volver a preguntar)
@@ -569,213 +565,6 @@
       <button type="button" class="btn-upload-choice btn-secondary-choice" onclick="document.getElementById('modal-select-volume').classList.remove('active')">
         Cerrar
       </button>
-    </div>
-  </div>
-</div>
-
-<!-- =========================================================================
-     MODAL DE CONFIGURACIÓN AMPLIO DE LECTORII (PESTAÑA GRANDE: URL Y FUENTES)
-     ========================================================================= -->
-<div id="modal-lectorii-settings" class="modal-overlay-manga" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
-  <div class="modal-content-manga modal-settings-large">
-    <div class="modal-header-manga">
-      <div style="display:flex; align-items:center; gap:10px;">
-        <span style="font-size:1.4rem;">⚙️</span>
-        <div>
-          <h3 id="settings-modal-title" style="margin:0 0 2px;">Configuración de LecTorii</h3>
-          <span style="font-size:0.80rem; color:#888;">Gestión de descargas directas y permisos de fuentes web</span>
-        </div>
-      </div>
-      <button id="btn-close-settings-modal" class="modal-close-btn-manga" aria-label="Cerrar">&times;</button>
-    </div>
-
-    <!-- Pestañas del Modal -->
-    <div class="settings-tabs-header">
-      <button type="button" id="tab-btn-url" class="settings-tab-btn active">
-        <span>🌐</span> Importar Manga desde URL
-      </button>
-      <button type="button" id="tab-btn-sources" class="settings-tab-btn">
-        <span>🛡️</span> Fuentes Web Permitidas
-      </button>
-    </div>
-
-    <!-- Pestaña 1: Importar Manga desde URL -->
-    <div id="panel-settings-url" class="settings-tab-panel active">
-      <div class="settings-panel-intro">
-        <h4 style="margin:0 0 6px; font-size:1.05rem; display:flex; align-items:center; gap:8px;">
-          <span>🌐</span> Importación Directa por Enlace
-        </h4>
-        <p style="margin:0 0 16px; font-size:0.86rem; color:#666; line-height:1.5;">
-          Introduce el enlace web directo a un archivo <strong>.cbz</strong> o un <strong>manifiesto</strong> de manga.
-          El archivo se descargará a través del proxy seguro y se almacenará en tu navegador localmente.
-        </p>
-      </div>
-
-      <div class="form-group-manga">
-        <label for="input-remote-url" style="font-weight:700; font-size:0.88rem; margin-bottom:6px; display:block;">
-          Enlace / URL del Manga:
-        </label>
-        <div style="display:flex; gap:10px; flex-wrap:wrap;">
-          <input type="url" id="input-remote-url" class="form-input-manga" placeholder="https://ejemplo.com/manga/tomo1.cbz" style="flex:1; min-width:260px; margin-bottom:0;" />
-          <button type="button" id="btn-submit-import-url" class="btn-upload-choice" style="white-space:nowrap; padding:9px 18px;">
-            <span>📥</span> Cargar Enlace
-          </button>
-        </div>
-      </div>
-
-      <div class="settings-info-card" style="margin-top:16px;">
-        <div style="display:flex; gap:10px; align-items:flex-start;">
-          <span style="font-size:1.3rem;">💡</span>
-          <div style="font-size:0.82rem; color:#666; line-height:1.45;">
-            <strong>Compatibilidad:</strong> Puedes ingresar enlaces directos a archivos <code>.cbz</code> o enlaces de catálogos web que compartan manifiestos Mokuro. La página de origen debe estar en tu lista de <strong>Fuentes Web Permitidas</strong>.
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Pestaña 2: Fuentes Web Permitidas -->
-    <div id="panel-settings-sources" class="settings-tab-panel">
-      <div class="settings-panel-intro">
-        <h4 style="margin:0 0 6px; font-size:1.05rem; display:flex; align-items:center; gap:8px;">
-          <span>🛡️</span> Páginas Web Autorizadas
-        </h4>
-        <p style="margin:0 0 16px; font-size:0.86rem; color:#666; line-height:1.5;">
-          Controla qué sitios web tienen permiso para transferir mangas a tu lector personal. Agrega o elimina páginas autorizadas cuando lo desees.
-        </p>
-      </div>
-
-      <div class="trusted-sources-input-row" style="margin-bottom:16px;">
-        <input type="text" id="input-new-trusted-source" class="form-input-manga" placeholder="Ej: https://ejemplo.com o https://mi-web.com" style="flex:1; margin-bottom:0; font-size:0.88rem;" />
-        <button type="button" id="btn-add-trusted-source" class="btn-add-source-action">
-          <span>➕</span> Autorizar Página
-        </button>
-      </div>
-
-      <div style="margin-bottom:8px; font-size:0.82rem; font-weight:700; color:#555;">
-        Sitios autorizados actualmente:
-      </div>
-      <div id="trusted-sources-chips-container" class="trusted-sources-chips" style="min-height:50px; max-height:180px; overflow-y:auto; padding:8px; background:rgba(0,0,0,0.02); border-radius:10px; border:1px solid var(--mokuro-border);">
-        <!-- Inyectado dinámicamente -->
-      </div>
-
-      <div class="settings-info-card" style="margin-top:16px;">
-        <div style="display:flex; gap:10px; align-items:flex-start;">
-          <span style="font-size:1.3rem;">🔒</span>
-          <div style="font-size:0.82rem; color:#666; line-height:1.45;">
-            <strong>Privacidad y Almacenamiento Local:</strong> Tus autorizaciones se almacenan exclusivamente en este navegador (IndexedDB / LocalStorage). Los archivos cargados desde tu equipo se guardan solo en el navegador; al importar por enlace, el archivo puede pasar por el servidor de la app (sin almacenarse) antes de guardarse en el navegador.
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:22px; border-top:1px solid var(--mokuro-border); padding-top:14px;">
-      <button type="button" class="btn-upload-choice btn-secondary-choice" id="btn-close-settings-modal-bottom">
-        Cerrar
-      </button>
-    </div>
-  </div>
-</div>
-
-<!-- =========================================================================
-     VENTANA FLOTANTE DE IMPORTACIÓN REMOTA (PARTE INFERIOR DERECHA / MINIMIZABLE)
-     ========================================================================= -->
-<div id="modal-import-remote-manga" class="torii-docked-import" role="region" aria-label="Importador de manga remoto">
-  <!-- Tarjeta expandida -->
-  <div id="remote-import-card" class="torii-docked-card">
-    <div class="torii-docked-header">
-      <h3 id="remote-modal-title" class="torii-docked-title">
-        <span>📥</span> Importar Manga
-      </h3>
-      <div class="torii-docked-controls">
-        <button type="button" id="btn-minimize-remote-modal" class="torii-docked-btn-ctl" title="Minimizar ventana" aria-label="Minimizar">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-        </button>
-        <button type="button" id="btn-close-remote-modal" class="torii-docked-btn-ctl close" title="Cerrar" aria-label="Cerrar">&#x2715;</button>
-      </div>
-    </div>
-
-    <!-- Cuadro de Autorización de Fuente Web (si aún no fue autorizada) -->
-    <div id="remote-import-auth-box" style="display: none; background: rgba(245, 158, 11, 0.09); border: 1px solid rgba(245, 158, 11, 0.35); border-radius: 12px; padding: 14px; margin-bottom: 14px;">
-      <div style="display:flex; align-items:flex-start; gap:10px;">
-        <span style="font-size:1.4rem; line-height:1;">🛡️</span>
-        <div style="flex:1;">
-          <strong style="font-size:0.90rem; color:#b45309; display:block; margin-bottom:4px;">Página Web no Autorizada</strong>
-          <p style="margin:0 0 10px; font-size:0.82rem; color:#4b5563; line-height:1.4;">
-            La página <code id="remote-import-origin-domain" style="font-weight:700; background:rgba(0,0,0,0.06); padding:2px 6px; border-radius:4px;">desconocida</code> solicita enviarte un manga. ¿Deseas autorizar esta página y descargar el tomo?
-          </p>
-          <div style="display:flex; gap:8px;">
-            <button type="button" id="btn-auth-and-download" class="btn-upload-choice" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); padding: 6px 14px; font-size: 0.82rem;">
-              <span>✅</span> Autorizar y Descargar
-            </button>
-            <button type="button" id="btn-auth-reject" class="btn-upload-choice btn-secondary-choice" style="padding: 6px 12px; font-size: 0.82rem;">
-              <span>❌</span> Rechazar
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div id="remote-import-preview-box" style="display: flex; gap: 14px; align-items: flex-start; margin-bottom: 16px; background: rgba(0,0,0,0.03); padding: 12px; border-radius: 12px; border: 1px solid var(--mokuro-border);">
-      <div id="remote-import-cover-wrap" style="width: 65px; height: 95px; border-radius: 8px; overflow: hidden; background: #222; flex-shrink: 0; box-shadow: 0 4px 10px rgba(0,0,0,0.15); display: flex; align-items: center; justify-content: center;">
-        <img id="remote-import-cover-img" src="" alt="Portada" style="width: 100%; height: 100%; object-fit: cover; display: none;" />
-        <span id="remote-import-cover-placeholder" style="font-size: 1.8rem;">📖</span>
-      </div>
-      <div style="flex: 1; min-width: 0;">
-        <span class="lectura-badge" style="font-size: 0.7rem; padding: 2px 7px; margin-bottom: 5px; display: inline-block;">🌐 Enlace Remoto</span>
-        <h4 id="remote-import-series-title" style="margin: 0 0 3px; font-size: 0.98rem; word-break: break-word; line-height: 1.3;">Cargando información...</h4>
-        <div id="remote-import-volume-title" style="font-size: 0.84rem; color: #666; margin-bottom: 4px;">Volumen</div>
-        <div id="remote-import-host-info" style="font-size: 0.78rem; color: #4b5563; font-weight: 600; margin-bottom: 3px; word-break: break-all;">Archivo alojado en: desconocido</div>
-        <div id="remote-import-file-size" style="font-size: 0.78rem; color: #888;">Tamaño: Calculando...</div>
-      </div>
-    </div>
-
-    <div id="remote-import-external-warning" style="font-size: 0.76rem; color: #b45309; background: rgba(245, 158, 11, 0.09); border: 1px solid rgba(245, 158, 11, 0.32); border-radius: 8px; padding: 8px 10px; margin-bottom: 12px; line-height: 1.35;">
-      ⚠️ Solo acepta archivos de sitios en los que confíes. Nihongo no Torii no aloja ni verifica el contenido de sitios externos.
-    </div>
-
-    <!-- Barra de progreso de descarga e importación remota -->
-    <div id="remote-import-progress-wrap" class="import-progress-container" style="display: none; margin-bottom: 16px;">
-      <div class="progress-track" style="height: 10px; background: rgba(0,0,0,0.08); border-radius: 5px; overflow: hidden; position: relative;">
-        <div id="remote-import-progress-bar" class="progress-fill" style="width: 0%; height: 100%; background: linear-gradient(90deg, #10b981, #06b6d4); transition: width 0.15s ease;"></div>
-      </div>
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 6px;">
-        <div id="remote-import-status-text" class="progress-status-text" style="font-size: 0.8rem; font-weight: 600;">Descargando archivo...</div>
-        <div id="remote-import-stats-text" style="font-size: 0.78rem; color: #777;">0%</div>
-      </div>
-    </div>
-
-    <!-- Acciones -->
-    <div id="remote-import-actions-row" style="display: flex; justify-content: flex-end; gap: 8px;">
-      <button type="button" id="btn-cancel-remote-import" class="btn-upload-choice btn-secondary-choice" style="padding: 7px 14px; font-size: 0.84rem;">
-        Cancelar
-      </button>
-      <button type="button" id="btn-confirm-remote-import" class="btn-upload-choice" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); padding: 7px 16px; font-size: 0.84rem;">
-        <span>💾</span> Importar
-      </button>
-    </div>
-
-    <!-- Botón posterior a la descarga exitosa -->
-    <div id="remote-import-success-row" style="display: none; flex-direction: column; gap: 8px; margin-top: 10px;">
-      <div style="padding: 10px; background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.35); border-radius: 8px; color: #047857; font-size: 0.85rem; text-align: center; font-weight: 600;">
-        🎉 ¡Manga importado exitosamente!
-      </div>
-      <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px;">
-        <button type="button" id="btn-view-in-library" class="btn-upload-choice btn-secondary-choice" style="padding: 6px 12px; font-size: 0.82rem;">
-          Ver en Biblioteca
-        </button>
-        <button type="button" id="btn-open-imported-reader" class="btn-upload-choice" style="background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%); padding: 6px 14px; font-size: 0.82rem;">
-          <span>📖</span> Abrir
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Píldora flotante cuando está minimizado -->
-  <div id="remote-import-minimized-pill" class="torii-docked-pill" title="Clic para abrir ventana de importación" role="button" tabindex="0">
-    <div class="torii-docked-pill-icon" id="docked-pill-icon">📥</div>
-    <div class="torii-docked-pill-info">
-      <span class="torii-docked-pill-title" id="docked-pill-title">Importando Manga</span>
-      <span class="torii-docked-pill-status" id="docked-pill-status">Listo</span>
     </div>
   </div>
 </div>

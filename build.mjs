@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { cp, mkdir, readdir, rm } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -5,11 +6,9 @@ import { fileURLToPath } from "node:url";
 const projectRoot = path.dirname(fileURLToPath(import.meta.url));
 const outputDirectory = path.join(projectRoot, "dist");
 const publicDirectories = [
-  "api",
   "audio",
   "css",
   "dict",
-  "diccionarios",
   "fonts",
   "image",
   "js",
@@ -29,7 +28,12 @@ for (const entry of await readdir(projectRoot, { withFileTypes: true })) {
 }
 
 for (const directory of publicDirectories) {
-  await cp(path.join(projectRoot, directory), path.join(outputDirectory, directory), {
+  const sourcePath = path.join(projectRoot, directory);
+  if (!existsSync(sourcePath)) {
+    console.warn(`[build] Aviso: el directorio "${directory}" no existe y se omitirá.`);
+    continue;
+  }
+  await cp(sourcePath, path.join(outputDirectory, directory), {
     recursive: true,
     filter: (source) => !ignoredAssetNames.has(path.basename(source).toLowerCase()),
   });
