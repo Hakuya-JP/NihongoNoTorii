@@ -25,7 +25,7 @@
     <h1 class="logo-text">Nihongo no Torii</h1>
   </div>
 
-  <button class="hamburger" onclick="toggleMenu()" aria-label="Abrir menú">☰</button>
+  <button class="hamburger" aria-label="Abrir menú">☰</button>
 
   <nav id="menu" class="top-nav">
     <a href="index.html">Inicio</a>
@@ -35,7 +35,7 @@
     <a href="jlpt-simulador.html">Simulador JLPT</a>
     
     <!-- Interruptor Lámpara Japonesa (Chochin) -->
-    <button id="dark-mode-toggle" class="theme-toggle-btn" onclick="toggleDarkMode()" aria-label="Alternar modo claro y oscuro" title="Lámpara Chochin (明 / 暗)">
+    <button id="dark-mode-toggle" class="theme-toggle-btn" aria-label="Alternar modo claro y oscuro" title="Lámpara Chochin (明 / 暗)">
       <div id="lantern-assembly" class="lantern-assembly is-lit idle-sway">
         <div class="wood-cap top"></div>
         <div id="lantern-body" class="lantern-body">
@@ -104,7 +104,7 @@
         <p style="color:#777; font-size:0.95rem; margin:0 0 18px; max-width:560px; margin-left:auto; margin-right:auto; line-height:1.5;">
           Carga tus archivos <strong>.cbz</strong>, <strong>.zip</strong> o <strong>múltiples imágenes</strong> de manga. Se guardarán en tu navegador para que los leas en cualquier momento con tus opciones de OCR y traducción interactiva.
         </p>
-        <button class="btn-hero-lectura btn-hero-mokuro" onclick="document.getElementById('modal-add-manga').classList.add('active')">
+        <button id="btn-empty-upload-manga" class="btn-hero-lectura btn-hero-mokuro">
           <span>📂</span> Cargar Manga
         </button>
       </div>
@@ -532,7 +532,7 @@
     </div>
 
     <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:22px;">
-      <button type="button" class="btn-upload-choice btn-secondary-choice" onclick="document.getElementById('modal-add-manga').classList.remove('active')">
+      <button type="button" id="btn-cancel-add-manga" class="btn-upload-choice btn-secondary-choice">
         Cancelar
       </button>
       <button type="button" id="btn-submit-add-manga" class="btn-upload-choice">
@@ -562,7 +562,7 @@
       <small style="color:#777; font-size:0.82rem;">
         💡 Puedes cargar más tomos de esta serie usando el botón "Cargar Manga".
       </small>
-      <button type="button" class="btn-upload-choice btn-secondary-choice" onclick="document.getElementById('modal-select-volume').classList.remove('active')">
+      <button type="button" id="btn-close-volume-modal-bottom" class="btn-upload-choice btn-secondary-choice">
         Cerrar
       </button>
     </div>
@@ -574,48 +574,6 @@
 <script src="js/panzoom.min.js"></script>
 <script src="scripts.js"></script>
 <script src="js/mokuro-reader.js"></script>
-
-<script>
-  (function () {
-    const modal   = document.getElementById('modal-guia-mokuro');
-    const iframe  = document.getElementById('guia-youtube-iframe');
-    const btnOpen = document.getElementById('btn-abrir-guia-mokuro');
-    const btnNavGuia = document.getElementById('btn-nav-guia-lectorii');
-    const btnClose = document.getElementById('btn-close-guia-modal');
-
-    function openGuia() {
-      // Cargar el video solo al abrir (lazy) para que no reproduzca en segundo plano
-      if (iframe && !iframe.src) {
-        iframe.src = iframe.dataset.src;
-      }
-      modal.classList.add('active');
-      document.body.style.overflow = 'hidden';
-    }
-
-    function closeGuia() {
-      modal.classList.remove('active');
-      document.body.style.overflow = '';
-      // Detener el video quitando el src (se vuelve a poner al abrir de nuevo)
-      if (iframe) iframe.src = '';
-    }
-
-    if (btnOpen) btnOpen.addEventListener('click', openGuia);
-    if (btnNavGuia) btnNavGuia.addEventListener('click', openGuia);
-    if (btnClose) btnClose.addEventListener('click', closeGuia);
-    window.ToriiOpenGuia = openGuia;
-
-    // Cerrar al hacer clic en el fondo oscuro
-    if (modal) {
-      modal.addEventListener('click', function (e) {
-        if (e.target === modal) closeGuia();
-      });
-    }
-
-    // Cerrar con Escape
-    document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && modal && modal.classList.contains('active')) closeGuia();
-    });
-  })();
-</script>
+<script src="js/lectorii-guia.js"></script>
 </body>
 </html>

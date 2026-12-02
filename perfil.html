@@ -26,7 +26,7 @@
     <h1 class="logo-text">Nihongo no Torii</h1>
   </div>
 
-  <button class="hamburger" onclick="toggleMenu()" aria-label="Abrir menú">☰</button>
+  <button class="hamburger" aria-label="Abrir menú">☰</button>
 
   <nav id="menu" class="top-nav">
     <a href="index.html">Inicio</a>
@@ -34,7 +34,7 @@
 <a href="LecTorii.html">LecTorii</a>
     <a href="ToriiTV.html">ToriiTV</a>
     <a href="jlpt-simulador.html">Simulador JLPT</a>
-    <button id="dark-mode-toggle" class="theme-toggle-btn" onclick="toggleDarkMode()" aria-label="Alternar modo claro y oscuro" title="Lámpara Chochin (明 / 暗)">
+    <button id="dark-mode-toggle" class="theme-toggle-btn" aria-label="Alternar modo claro y oscuro" title="Lámpara Chochin (明 / 暗)">
       <!-- Interruptor Lámpara Japonesa (Chochin) -->
       <div id="lantern-assembly" class="lantern-assembly is-lit idle-sway">
         <!-- Tapa Superior (Kubi) -->
@@ -79,7 +79,7 @@
 
     <div class="profile-actions">
       <button id="btn-open-edit-modal" class="btn btn-primary btn-edit-profile">✏️ Personalizar Perfil</button>
-      <button type="button" id="btn-open-themes-modal" class="btn btn-secondary btn-themes-profile" onclick="abrirModalTemas(event)">🎨 Temas</button>
+      <button type="button" id="btn-open-themes-modal" class="btn btn-secondary btn-themes-profile">🎨 Temas</button>
     </div>
   </section>
 
@@ -239,7 +239,7 @@
 <!-- MODAL DE CERTIFICADO OFICIAL JLPT -->
 <div id="jlpt-certificate-modal" class="jlpt-modal-overlay" style="display: none;">
   <div class="jlpt-certificate-modal-card">
-    <button class="jlpt-cert-close-btn" onclick="cerrarModalCertificado()" aria-label="Cerrar">&times;</button>
+    <button class="jlpt-cert-close-btn" type="button" aria-label="Cerrar">&times;</button>
     
     <!-- HOJA DEL CERTIFICADO CON LA IMAGEN DE FONDO OFICIAL plantillafondo.png -->
     <div id="jlpt-certificate-printable" class="cert-pdf-canvas">
@@ -329,8 +329,8 @@
 
     <!-- BOTONES DE ACCIÓN DEL MODAL -->
     <div class="jlpt-cert-actions">
-      <button class="btn btn-secondary" onclick="cerrarModalCertificado()">❌ Cerrar</button>
-      <button class="btn btn-primary btn-print-cert" onclick="imprimirCertificado()">🖨️ Imprimir / Guardar PDF</button>
+      <button class="btn btn-secondary" type="button">❌ Cerrar</button>
+      <button class="btn btn-primary btn-print-cert" type="button">🖨️ Imprimir / Guardar PDF</button>
     </div>
   </div>
 </div>
@@ -345,7 +345,7 @@
       <p>Adapta tu nombre, avatar y metas de aprendizaje</p>
     </div>
 
-    <form id="form-edit-profile" onsubmit="event.preventDefault(); guardarEdicionPerfil();">
+    <form id="form-edit-profile">
       
       <!-- SELECCIÓN DE AVATAR -->
       <div class="form-group">
@@ -470,7 +470,7 @@
 <!-- MODAL DE PERSONALIZACIÓN Y SELECCIÓN DE TEMAS (ESTILO WINDOWS) -->
 <div id="themes-modal" class="modal-overlay">
   <div class="themes-modal-content">
-    <button id="btn-close-themes-modal" class="modal-close-btn" onclick="cerrarModalTemas()" aria-label="Cerrar ventana de temas">&times;</button>
+    <button id="btn-close-themes-modal" class="modal-close-btn" type="button" aria-label="Cerrar ventana de temas">&times;</button>
     
     <div class="modal-header">
       <h2>🎨 Personalización de Temas</h2>
@@ -486,8 +486,8 @@
 
       <div class="theme-mode-switch-group">
         <span class="mode-lbl">Modo:</span>
-        <button type="button" id="btn-theme-mode-light" class="theme-mode-btn" onclick="seleccionarModoTema('light')">☀️ Claro</button>
-        <button type="button" id="btn-theme-mode-dark" class="theme-mode-btn" onclick="seleccionarModoTema('dark')">🌙 Oscuro</button>
+        <button type="button" id="btn-theme-mode-light" class="theme-mode-btn">☀️ Claro</button>
+        <button type="button" id="btn-theme-mode-dark" class="theme-mode-btn">🌙 Oscuro</button>
       </div>
     </div>
 
@@ -498,8 +498,8 @@
 
     <!-- PIE DE LA VENTANA -->
     <div class="modal-footer-btns">
-      <button type="button" id="btn-reset-default-theme" class="btn btn-secondary" onclick="restablecerTemaPorDefecto()">🔄 Restablecer a Torii</button>
-      <button type="button" id="btn-close-themes-modal-action" class="btn btn-primary" onclick="cerrarModalTemas()">✓ Listo</button>
+      <button type="button" id="btn-reset-default-theme" class="btn btn-secondary">🔄 Restablecer a Torii</button>
+      <button type="button" id="btn-close-themes-modal-action" class="btn btn-primary">✓ Listo</button>
     </div>
   </div>
 </div>

@@ -986,13 +986,16 @@ function renderizarModoPersonalizado(container, customItem) {
 
       <div class="torii-quiz-options-grid" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px;">
         ${customItem.opciones.map((optText, idx) => `
-          <button class="torii-quiz-option-btn" style="font-size: 1.1rem; padding: 16px 20px;" onclick="verificarRespuestaQuiz(this, '${idx}', '${customItem.correcta}')">
+          <button type="button" class="torii-quiz-option-btn" data-opt-val="${idx}" style="font-size: 1.1rem; padding: 16px 20px;">
             ${optText}
           </button>
         `).join("")}
       </div>
     </div>
   `;
+  container.querySelectorAll(".torii-quiz-option-btn").forEach(btn => {
+    btn.addEventListener("click", () => verificarRespuestaQuiz(btn, btn.dataset.optVal, String(customItem.correcta)));
+  });
 }
 
 function renderizarModoQuiz(container, currentItem, dataset) {
@@ -1007,20 +1010,26 @@ function renderizarModoQuiz(container, currentItem, dataset) {
   container.innerHTML = `
     <div class="torii-quiz-question-card">
       <div class="torii-quiz-prompt-title">¿Cuál es el sonido correcto de este carácter?</div>
-      <div class="torii-quiz-big-char-box" onclick="reproducirPronunciacionKana('${currentItem.char}', '${currentItem.romaji}')" style="cursor: pointer;" title="Haz clic para escuchar el audio">
+      <div class="torii-quiz-big-char-box" style="cursor: pointer;" title="Haz clic para escuchar el audio">
         <div class="torii-quiz-char-text">${currentItem.char}</div>
         <span style="font-size: 0.85rem; color: var(--azul, #146482); font-weight: 700; display: block; margin-top: 6px;">🔊 Escuchar</span>
       </div>
 
       <div class="torii-quiz-options-grid">
         ${opciones.map(opt => `
-          <button class="torii-quiz-option-btn" onclick="verificarRespuestaQuiz(this, '${opt.romaji}', '${currentItem.romaji}')">
+          <button type="button" class="torii-quiz-option-btn" data-opt-val="${opt.romaji}">
             ${opt.romaji}
           </button>
         `).join("")}
       </div>
     </div>
   `;
+
+  const charBox = container.querySelector(".torii-quiz-big-char-box");
+  if (charBox) charBox.addEventListener("click", () => reproducirPronunciacionKana(currentItem.char, currentItem.romaji));
+  container.querySelectorAll(".torii-quiz-option-btn").forEach(btn => {
+    btn.addEventListener("click", () => verificarRespuestaQuiz(btn, btn.dataset.optVal, currentItem.romaji));
+  });
 
   // Autoplay suave de pronunciación al cargar la pregunta
   setTimeout(() => reproducirPronunciacionKana(currentItem.char, currentItem.romaji), 250);
@@ -1037,20 +1046,26 @@ function renderizarModoAudio(container, currentItem, dataset) {
   container.innerHTML = `
     <div class="torii-quiz-question-card">
       <div class="torii-quiz-prompt-title">Escucha el sonido y selecciona el carácter correcto:</div>
-      <div class="torii-quiz-big-char-box" onclick="reproducirPronunciacionKana('${currentItem.char}', '${currentItem.romaji}')" style="cursor: pointer; padding: 28px 40px;" title="Haz clic para volver a escuchar">
+      <div class="torii-quiz-big-char-box" style="cursor: pointer; padding: 28px 40px;" title="Haz clic para volver a escuchar">
         <span style="font-size: 3.5rem;">🔊</span>
         <span style="font-size: 0.95rem; color: var(--azul, #146482); font-weight: bold; display: block; margin-top: 6px;">Toca para reproducir</span>
       </div>
 
       <div class="torii-quiz-options-grid">
         ${opciones.map(opt => `
-          <button class="torii-quiz-option-btn" style="font-size: 2.2rem; font-family: 'Noto Sans JP', sans-serif;" onclick="verificarRespuestaQuiz(this, '${opt.char}', '${currentItem.char}')">
+          <button type="button" class="torii-quiz-option-btn" data-opt-val="${opt.char}" style="font-size: 2.2rem; font-family: 'Noto Sans JP', sans-serif;">
             ${opt.char}
           </button>
         `).join("")}
       </div>
     </div>
   `;
+
+  const audioBox = container.querySelector(".torii-quiz-big-char-box");
+  if (audioBox) audioBox.addEventListener("click", () => reproducirPronunciacionKana(currentItem.char, currentItem.romaji));
+  container.querySelectorAll(".torii-quiz-option-btn").forEach(btn => {
+    btn.addEventListener("click", () => verificarRespuestaQuiz(btn, btn.dataset.optVal, currentItem.char));
+  });
 
   setTimeout(() => reproducirPronunciacionKana(currentItem.char, currentItem.romaji), 200);
 }
@@ -1071,7 +1086,7 @@ function verificarRespuestaQuiz(btnElement, seleccion, correcta) {
     feedbackContainer.innerHTML = `
       <div class="torii-quiz-feedback-bar correct">
         <div class="feedback-text-title">✨ ¡Excelente! ¡Respuesta Correcta!</div>
-        <button class="btn-torii-quiz-next" onclick="avanzarSiguientePregunta()">Continuar ➔</button>
+        <button type="button" class="btn-torii-quiz-next">Continuar ➔</button>
       </div>
     `;
   } else {
@@ -1090,10 +1105,13 @@ function verificarRespuestaQuiz(btnElement, seleccion, correcta) {
           <div class="feedback-text-title">❌ Respuesta Incorrecta</div>
           <div style="font-size: 0.9rem; opacity: 0.9; margin-top: 2px;">Respuesta correcta: <strong>${correcta}</strong></div>
         </div>
-        <button class="btn-torii-quiz-next wrong-btn" onclick="avanzarSiguientePregunta()">Continuar ➔</button>
+        <button type="button" class="btn-torii-quiz-next wrong-btn">Continuar ➔</button>
       </div>
     `;
   }
+
+  const nextBtn = feedbackContainer.querySelector(".btn-torii-quiz-next");
+  if (nextBtn) nextBtn.addEventListener("click", avanzarSiguientePregunta);
 }
 
 function renderizarModoEmparejamiento(container, dataset) {
@@ -1110,13 +1128,16 @@ function renderizarModoEmparejamiento(container, dataset) {
       <div class="torii-quiz-prompt-title">Empareja cada carácter con su pronunciación Romaji correspondiente:</div>
       <div class="torii-matching-grid" id="matching-grid">
         ${todasFichas.map(f => `
-          <button class="matching-tile-btn" data-pair-id="${f.pairId}" data-type="${f.type}" data-text="${f.text}" data-romaji="${f.romaji}" onclick="seleccionarFichaEmparejamiento(this)">
+          <button type="button" class="matching-tile-btn" data-pair-id="${f.pairId}" data-type="${f.type}" data-text="${f.text}" data-romaji="${f.romaji}">
             ${f.text}
           </button>
         `).join("")}
       </div>
     </div>
   `;
+  container.querySelectorAll(".matching-tile-btn").forEach(btn => {
+    btn.addEventListener("click", () => seleccionarFichaEmparejamiento(btn));
+  });
 }
 
 function seleccionarFichaEmparejamiento(btnElem) {

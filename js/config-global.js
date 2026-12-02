@@ -221,6 +221,15 @@ document.addEventListener("DOMContentLoaded", () => {
   // Sincronizar Chochin (Lámpara Japonesa)
   syncLanternUI(isDark, false);
 
+  // Enlazar menú hamburguesa y botón de modo oscuro sin atributos inline
+  document.querySelectorAll('.hamburger').forEach(btn => {
+    btn.addEventListener('click', toggleMenu);
+  });
+  const darkToggleBtn = document.getElementById('dark-mode-toggle');
+  if (darkToggleBtn) {
+    darkToggleBtn.addEventListener('click', () => toggleDarkMode());
+  }
+
   // --- 2.3 HIGHLIGHT MENÚ NAVEGACIÓN ---
   const normalizarRuta = (p) => (p || "").split("/").pop().replace(/\.html$/, "").toLowerCase();
   const paginaActual = normalizarRuta(window.location.pathname);

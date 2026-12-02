@@ -24,7 +24,7 @@
     <h1 class="logo-text">Nihongo no Torii</h1>
   </div>
 
-  <button class="hamburger" onclick="toggleMenu()" aria-label="Abrir menú">☰</button>
+  <button class="hamburger" aria-label="Abrir menú">☰</button>
 
   <nav id="menu" class="top-nav">
     <a href="index.html">Inicio</a>
@@ -32,7 +32,7 @@
 <a href="LecTorii.html">LecTorii</a>
     <a href="ToriiTV.html">ToriiTV</a>
     <a href="jlpt-simulador.html" class="active">Simulador JLPT</a>
-    <button id="dark-mode-toggle" class="theme-toggle-btn" onclick="toggleDarkMode()" aria-label="Alternar modo claro y oscuro" title="Lámpara Chochin (明 / 暗)">
+    <button id="dark-mode-toggle" class="theme-toggle-btn" aria-label="Alternar modo claro y oscuro" title="Lámpara Chochin (明 / 暗)">
       <!-- Interruptor Lámpara Japonesa (Chochin) -->
       <div id="lantern-assembly" class="lantern-assembly is-lit idle-sway">
         <!-- Tapa Superior (Kubi) -->
@@ -81,7 +81,7 @@
     <div class="exam-config-card">
       <div class="config-field">
         <label for="select-version-examen">Examen Disponible:</label>
-        <select id="select-version-examen" class="jlpt-custom-select" onchange="cambiarExamenSeleccionado()">
+        <select id="select-version-examen" class="jlpt-custom-select">
           <!-- Rellenado dinámicamente -->
         </select>
       </div>
@@ -89,7 +89,7 @@
       <!-- Preview de Información del Examen -->
       <div id="examen-info-preview" class="examen-preview-box"></div>
 
-      <button class="btn-start-exam" onclick="comenzarSimulacro()">
+      <button class="btn-start-exam" type="button">
         🚀 Comenzar Simulacro
       </button>
     </div>
@@ -139,7 +139,7 @@
           <span><span class="leg-box flagged"></span> Marcada</span>
         </div>
 
-        <button class="btn-submit-exam" onclick="finalizarYEntregarExamen()">
+        <button class="btn-submit-exam" type="button">
           🏁 Finalizar y Entregar Examen
         </button>
       </aside>
@@ -148,8 +148,8 @@
 
     <!-- Barra Inferior de Navegación -->
     <div class="exam-bottom-nav">
-      <button id="btn-prev-question" class="btn-nav-step" onclick="anteriorPregunta()">⬅️ Anterior</button>
-      <button id="btn-next-question" class="btn-nav-step" onclick="siguientePregunta()">Siguiente ➡️</button>
+      <button id="btn-prev-question" class="btn-nav-step" type="button">⬅️ Anterior</button>
+      <button id="btn-next-question" class="btn-nav-step" type="button">Siguiente ➡️</button>
     </div>
 
   </section>
@@ -180,15 +180,15 @@
     </div>
 
     <div class="results-actions-bar">
-      <button class="btn" onclick="volverAlSelectorJLPT()">🔄 Elegir Otro Examen</button>
+      <button id="btn-volver-selector-jlpt" class="btn" type="button">🔄 Elegir Otro Examen</button>
     </div>
 
   </section>
 
   <!-- MODAL LIGHTBOX PARA AMPLIACIÓN DE IMÁGENES -->
-  <div id="jlpt-image-modal" class="jlpt-image-modal" onclick="cerrarModalImagen(event)">
+  <div id="jlpt-image-modal" class="jlpt-image-modal">
     <div class="jlpt-image-modal-content">
-      <button class="jlpt-image-modal-close" onclick="cerrarModalImagen(event)">&times;</button>
+      <button class="jlpt-image-modal-close" type="button">&times;</button>
       <img id="jlpt-modal-img" src="" alt="Vista ampliada de la imagen de la pregunta">
     </div>
   </div>
@@ -218,7 +218,7 @@
         </div>
       </div>
       <div class="start-modal-actions">
-        <button id="btn-iniciar-seccion-1" class="btn-start-section" onclick="iniciarSeccionActual()">
+        <button id="btn-iniciar-seccion-1" class="btn-start-section" type="button">
           🔔 Comenzar Sección 1: Vocabulario (文字・語彙)
         </button>
       </div>
@@ -251,7 +251,7 @@
       </div>
 
       <div class="break-card-actions">
-        <button id="btn-skip-break" class="btn-skip-break" disabled onclick="omitirDescanso()">
+        <button id="btn-skip-break" class="btn-skip-break" type="button" disabled>
           🔒 Omitir descanso (Disponible en 02:00)
         </button>
       </div>
@@ -261,7 +261,7 @@
   <!-- MODAL DE CERTIFICADO OFICIAL JLPT -->
   <div id="jlpt-certificate-modal" class="jlpt-modal-overlay" style="display: none;">
     <div class="jlpt-certificate-modal-card">
-      <button class="jlpt-cert-close-btn" onclick="cerrarModalCertificado()" aria-label="Cerrar">&times;</button>
+      <button class="jlpt-cert-close-btn" type="button" aria-label="Cerrar">&times;</button>
       
     <!-- HOJA DEL CERTIFICADO CON LA IMAGEN DE FONDO OFICIAL plantillafondo.png -->
     <div id="jlpt-certificate-printable" class="cert-pdf-canvas">
@@ -351,8 +351,8 @@
 
       <!-- BOTONES DE ACCIÓN DEL MODAL -->
       <div class="jlpt-cert-actions">
-        <button class="btn btn-secondary" onclick="cerrarModalCertificado()">❌ Cerrar</button>
-        <button class="btn btn-primary btn-print-cert" onclick="imprimirCertificado()">🖨️ Imprimir / Guardar PDF</button>
+        <button class="btn btn-secondary" type="button">❌ Cerrar</button>
+        <button class="btn btn-primary btn-print-cert" type="button">🖨️ Imprimir / Guardar PDF</button>
       </div>
     </div>
   </div>

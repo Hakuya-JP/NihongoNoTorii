@@ -88,14 +88,14 @@ function asegurarModalEditarPerfilEnDOM() {
     modal.className = "modal-overlay";
     modal.innerHTML = `
       <div class="edit-profile-modal-content">
-        <button id="btn-close-edit-modal" class="modal-close-btn" aria-label="Cerrar modal" onclick="cerrarModalEditarPerfil()">&times;</button>
+        <button id="btn-close-edit-modal" class="modal-close-btn" type="button" aria-label="Cerrar modal">&times;</button>
         
         <div class="modal-header">
           <h2>✏️ Personalizar Mi Perfil</h2>
           <p>Adapta tu nombre, avatar y metas de aprendizaje</p>
         </div>
 
-        <form id="form-edit-profile" onsubmit="event.preventDefault(); guardarEdicionPerfil();">
+        <form id="form-edit-profile">
           
           <!-- SELECCIÓN DE AVATAR -->
           <div class="form-group">
@@ -209,7 +209,7 @@ function asegurarModalEditarPerfilEnDOM() {
 
           <!-- BOTONES DE ACCIÓN -->
           <div class="modal-footer-btns">
-            <button type="button" id="btn-cancel-edit-profile" class="btn btn-secondary" onclick="cerrarModalEditarPerfil()">Cancelar</button>
+            <button type="button" id="btn-cancel-edit-profile" class="btn btn-secondary">Cancelar</button>
             <button type="submit" class="btn btn-primary">💾 Guardar Cambios</button>
           </div>
 
@@ -229,8 +229,15 @@ function vincularEventosModalPerfil(modal) {
 
   const btnClose = modal.querySelector("#btn-close-edit-modal");
   const btnCancel = modal.querySelector("#btn-cancel-edit-profile");
+  const formEdit = modal.querySelector("#form-edit-profile");
   if (btnClose) btnClose.onclick = cerrarModalEditarPerfil;
   if (btnCancel) btnCancel.onclick = cerrarModalEditarPerfil;
+  if (formEdit) {
+    formEdit.onsubmit = (e) => {
+      e.preventDefault();
+      guardarEdicionPerfil();
+    };
+  }
 
   modal.onclick = (e) => {
     if (e.target === modal) {
@@ -558,7 +565,7 @@ function asegurarModalTemasEnDOM() {
     modal.className = "modal-overlay";
     modal.innerHTML = `
       <div class="themes-modal-content">
-        <button id="btn-close-themes-modal" class="modal-close-btn" onclick="cerrarModalTemas()" aria-label="Cerrar ventana de temas">&times;</button>
+        <button id="btn-close-themes-modal" class="modal-close-btn" type="button" aria-label="Cerrar ventana de temas">&times;</button>
         
         <div class="modal-header">
           <h2>🎨 Personalización de Temas</h2>
@@ -573,29 +580,46 @@ function asegurarModalTemasEnDOM() {
 
           <div class="theme-mode-switch-group">
             <span class="mode-lbl">Modo:</span>
-            <button type="button" id="btn-theme-mode-light" class="theme-mode-btn" onclick="seleccionarModoTema('light')">☀️ Claro</button>
-            <button type="button" id="btn-theme-mode-dark" class="theme-mode-btn" onclick="seleccionarModoTema('dark')">🌙 Oscuro</button>
+            <button type="button" id="btn-theme-mode-light" class="theme-mode-btn">☀️ Claro</button>
+            <button type="button" id="btn-theme-mode-dark" class="theme-mode-btn">🌙 Oscuro</button>
           </div>
         </div>
 
         <div class="themes-catalog-grid" id="themes-catalog-grid"></div>
 
         <div class="modal-footer-btns">
-          <button type="button" id="btn-reset-default-theme" class="btn btn-secondary" onclick="restablecerTemaPorDefecto()">🔄 Restablecer a Torii</button>
-          <button type="button" id="btn-close-themes-modal-action" class="btn btn-primary" onclick="cerrarModalTemas()">✓ Listo</button>
+          <button type="button" id="btn-reset-default-theme" class="btn btn-secondary">🔄 Restablecer a Torii</button>
+          <button type="button" id="btn-close-themes-modal-action" class="btn btn-primary">✓ Listo</button>
         </div>
       </div>
     `;
     document.body.appendChild(modal);
   }
 
+  vincularEventosModalTemas(modal);
+
+  return modal;
+}
+
+function vincularEventosModalTemas(modal) {
+  if (!modal) return;
+  const btnClose = modal.querySelector("#btn-close-themes-modal");
+  const btnCloseAction = modal.querySelector("#btn-close-themes-modal-action");
+  const btnLight = modal.querySelector("#btn-theme-mode-light");
+  const btnDark = modal.querySelector("#btn-theme-mode-dark");
+  const btnReset = modal.querySelector("#btn-reset-default-theme");
+
+  if (btnClose) btnClose.onclick = cerrarModalTemas;
+  if (btnCloseAction) btnCloseAction.onclick = cerrarModalTemas;
+  if (btnLight) btnLight.onclick = () => seleccionarModoTema('light');
+  if (btnDark) btnDark.onclick = () => seleccionarModoTema('dark');
+  if (btnReset) btnReset.onclick = restablecerTemaPorDefecto;
+
   modal.onclick = (e) => {
     if (e.target === modal) {
       cerrarModalTemas();
     }
   };
-
-  return modal;
 }
 
 function abrirModalTemas(event) {
@@ -631,7 +655,7 @@ function renderThemesCatalogGrid() {
     const surfaceTone = isDarkMode ? t.surfaceDark : t.surfaceLight;
 
     return `
-      <div class="theme-catalog-card ${isActive ? 'active' : ''}" onclick="seleccionarTemaDesdeModal('${t.id}')">
+      <div class="theme-catalog-card ${isActive ? 'active' : ''}" data-theme-id="${t.id}">
         <!-- Mockup Visual simulado de la interfaz -->
         <div class="theme-mockup-preview" style="background: ${surfaceTone};">
           <div class="theme-mockup-header" style="background: ${t.primaryColor};">
@@ -660,6 +684,10 @@ function renderThemesCatalogGrid() {
   }).join("");
 
   // Actualizar pill indicador del tema actual
+  grid.querySelectorAll('.theme-catalog-card').forEach(card => {
+    card.addEventListener('click', () => seleccionarTemaDesdeModal(card.dataset.themeId));
+  });
+
   const currentBadge = document.getElementById("themes-modal-current-badge");
   if (currentBadge) {
     const found = TORII_THEMES_CATALOG.find(t => t.id === currentTheme) || TORII_THEMES_CATALOG[0];
@@ -738,3 +766,14 @@ window.cerrarModalTemas = cerrarModalTemas;
 window.seleccionarTemaDesdeModal = seleccionarTemaDesdeModal;
 window.seleccionarModoTema = seleccionarModoTema;
 window.restablecerTemaPorDefecto = restablecerTemaPorDefecto;
+
+document.addEventListener("DOMContentLoaded", () => {
+  const btnOpenThemes = document.getElementById("btn-open-themes-modal");
+  if (btnOpenThemes) btnOpenThemes.addEventListener("click", abrirModalTemas);
+
+  const existingEditModal = document.getElementById("edit-profile-modal");
+  if (existingEditModal) vincularEventosModalPerfil(existingEditModal);
+
+  const existingThemesModal = document.getElementById("themes-modal");
+  if (existingThemesModal) vincularEventosModalTemas(existingThemesModal);
+});

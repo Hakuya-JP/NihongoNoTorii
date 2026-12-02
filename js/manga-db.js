@@ -1277,7 +1277,7 @@
       <div class="modal-content-manga" style="max-width: 580px;">
         <div class="modal-header-manga">
           <h3><span>⚡</span> Generar archivo .mokuro con OCR</h3>
-          <button class="modal-close-btn-manga" onclick="this.closest('.modal-overlay-manga').remove()">&times;</button>
+          <button type="button" class="modal-close-btn-manga">&times;</button>
         </div>
         <p style="font-size:0.92rem; color:#666; line-height:1.5; margin:0 0 16px;">
           Para extraer globos de diálogo y texto en japonés de <strong>${escapeHtml(mangaTitle || 'tu manga')}</strong>, ejecuta el motor de <strong>Mokuro</strong> incluido en este proyecto:
@@ -1301,7 +1301,7 @@
         </div>
 
         <div style="display:flex; justify-content:flex-end; gap:10px;">
-          <button type="button" class="btn-upload-choice" onclick="this.closest('.modal-overlay-manga').remove()">
+          <button type="button" class="btn-upload-choice btn-close-mokuro-help">
             Entendido
           </button>
         </div>
@@ -1309,6 +1309,9 @@
     `;
 
     document.body.appendChild(modal);
+    modal.querySelectorAll('.modal-close-btn-manga, .btn-close-mokuro-help').forEach(btn => {
+      btn.addEventListener('click', () => modal.remove());
+    });
 
     const copyBtn = modal.querySelector('.terminal-copy-btn');
     if (copyBtn) {
@@ -2052,11 +2055,24 @@
     };
 
     const btnNavUpload = document.getElementById('btn-nav-upload-manga');
+    const btnEmptyUpload = document.getElementById('btn-empty-upload-manga');
+    const btnCancelAdd = document.getElementById('btn-cancel-add-manga');
+    const btnCloseVolBottom = document.getElementById('btn-close-volume-modal-bottom');
     if (btnNavUpload) btnNavUpload.addEventListener('click', openModal);
+    if (btnEmptyUpload) btnEmptyUpload.addEventListener('click', openModal);
     if (btnHeroUpload) btnHeroUpload.addEventListener('click', openModal);
     if (btnOpenAdd) btnOpenAdd.addEventListener('click', openModal);
     if (btnCloseAdd && modalAdd) {
       btnCloseAdd.addEventListener('click', () => modalAdd.classList.remove('active'));
+    }
+    if (btnCancelAdd && modalAdd) {
+      btnCancelAdd.addEventListener('click', () => modalAdd.classList.remove('active'));
+    }
+    if (btnCloseVolBottom) {
+      btnCloseVolBottom.addEventListener('click', () => {
+        const modalVol = document.getElementById('modal-select-volume');
+        if (modalVol) modalVol.classList.remove('active');
+      });
     }
 
     // Botón de Guía de LecTorii en la barra de navegación compacta

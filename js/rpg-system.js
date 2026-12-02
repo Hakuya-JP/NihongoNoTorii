@@ -867,7 +867,7 @@ function renderHeaderRPG_HUD() {
          ==================================================================== -->
     <div class="torii-desktop-hud">
       <!-- SECCIÓN IZQUIERDA: PERFIL (AVATAR + NOMBRE + NIVEL/XP) -->
-      <div class="torii-user-pill" id="torii-user-pill-btn" onclick="toggleToriiProfilePopout(event)" title="Ver opciones de perfil (${userName})">
+      <div class="torii-user-pill" id="torii-user-pill-btn" title="Ver opciones de perfil (${userName})">
         <div class="torii-avatar-container">
           <div class="torii-avatar">
             ${isAvatarUrl ? `<img src="${userAvatar}" alt="Avatar">` : `<span>${userAvatar}</span>`}
@@ -890,14 +890,14 @@ function renderHeaderRPG_HUD() {
       <div class="torii-actions-group">
         <!-- BOTÓN BGM / AUDIO -->
         <div class="torii-audio-btn-wrapper">
-          <button id="btn-toggle-rpg-sound" class="torii-icon-btn ${isMuted ? 'muted' : 'active'}" onclick="reproducirOPausarBGM(event)" title="${isMuted ? 'Reproducir música de fondo' : 'Pausar música de fondo'}">
+          <button id="btn-toggle-rpg-sound" class="torii-icon-btn ${isMuted ? 'muted' : 'active'}" title="${isMuted ? 'Reproducir música de fondo' : 'Pausar música de fondo'}">
             ${isMuted ? '🔇' : '🎧'}
           </button>
-          <button id="btn-open-bgm-popout" class="torii-arrow-btn" onclick="toggleToriiBgmPopout(event)" title="Abrir lista de canciones">▾</button>
+          <button id="btn-open-bgm-popout" class="torii-arrow-btn" title="Abrir lista de canciones">▾</button>
         </div>
 
         <!-- BOTÓN DE MISIONES DIARIAS -->
-        <button id="btn-hud-quests-toggle" class="torii-icon-btn ${hasClaimableQuest ? 'quest-notify' : ''}" onclick="toggleDailyQuestsPanel(event)" title="Misiones Diarias del Aprendiz 📜">
+        <button id="btn-hud-quests-toggle" class="torii-icon-btn ${hasClaimableQuest ? 'quest-notify' : ''}" title="Misiones Diarias del Aprendiz 📜">
           📜
           ${hasClaimableQuest ? '<span class="torii-quest-dot"></span>' : ''}
         </button>
@@ -930,7 +930,7 @@ function renderHeaderRPG_HUD() {
       </a>
 
       <!-- 3. Misiones -->
-      <button type="button" class="torii-yt-tab" onclick="toggleDailyQuestsPanel(event)" title="Misiones Diarias">
+      <button type="button" id="torii-yt-tab-quests" class="torii-yt-tab" title="Misiones Diarias">
         <div class="torii-yt-icon">
           <svg viewBox="0 0 24 24"><path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>
           ${hasClaimableQuest ? '<span class="torii-yt-badge-dot"></span>' : ''}
@@ -939,7 +939,7 @@ function renderHeaderRPG_HUD() {
       </button>
 
       <!-- 4. Música -->
-      <button type="button" id="torii-yt-tab-bgm" class="torii-yt-tab ${isPlaying ? 'is-playing' : ''}" onclick="toggleToriiBgmPopout(event)" title="Música BGM">
+      <button type="button" id="torii-yt-tab-bgm" class="torii-yt-tab ${isPlaying ? 'is-playing' : ''}" title="Música BGM">
         <div class="torii-yt-icon">
           <svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 0 0-9 9v7c0 1.1.9 2 2 2h4v-8H5v-1a7 7 0 0 1 14 0v1h-4v8h4c1.1 0 2-.9 2-2v-7a9 9 0 0 0-9-9z"/></svg>
           ${isPlaying ? '<span class="torii-yt-eq-dot">🎵</span>' : ''}
@@ -948,7 +948,7 @@ function renderHeaderRPG_HUD() {
       </button>
 
       <!-- 5. Tú (Perfil del usuario estilo YouTube) -->
-      <button type="button" class="torii-yt-tab ${isPerfil ? 'active' : ''}" onclick="toggleToriiProfilePopout(event)" title="Mi Perfil (${userName})">
+      <button type="button" id="torii-yt-tab-profile" class="torii-yt-tab ${isPerfil ? 'active' : ''}" title="Mi Perfil (${userName})">
         <div class="torii-yt-icon">
           <div class="torii-yt-avatar-circle">
             ${isAvatarUrl ? `<img src="${userAvatar}" alt="Avatar" class="torii-yt-avatar-img">` : `<span class="torii-yt-avatar-text">${userAvatar}</span>`}
@@ -960,10 +960,10 @@ function renderHeaderRPG_HUD() {
 
     <!-- POPOUTS COMPARTIDOS (ACCESIBLES TANTO DESDE PC COMO DESDE MÓVIL) -->
     <!-- POPOUT DE AUDIO FLOTANTE COMPLETO -->
-    <div id="torii-bgm-popout" class="torii-bgm-popout theme-${hudTheme} ${wasBgmOpen ? 'open' : ''}" ${hudTheme === 'custom' && hudCustomBg ? `style="background-image: linear-gradient(rgba(10, 16, 28, 0.85), rgba(10, 16, 28, 0.9)), url('${hudCustomBg}'); background-size: cover; background-position: center;"` : ''} onclick="event.stopPropagation()">
+    <div id="torii-bgm-popout" class="torii-bgm-popout theme-${hudTheme} ${wasBgmOpen ? 'open' : ''}" ${hudTheme === 'custom' && hudCustomBg ? `style="background-image: linear-gradient(rgba(10, 16, 28, 0.85), rgba(10, 16, 28, 0.9)), url('${hudCustomBg}'); background-size: cover; background-position: center;"` : ''}>
       <div class="torii-popout-header">
         <span>🎵 Música de Fondo</span>
-        <button type="button" class="torii-popout-close-btn-small" onclick="toggleToriiBgmPopout(event)">&times;</button>
+        <button type="button" id="btn-close-bgm-popout" class="torii-popout-close-btn-small">&times;</button>
       </div>
 
       <div class="torii-bgm-now-playing">
@@ -976,17 +976,17 @@ function renderHeaderRPG_HUD() {
 
       <!-- CONTROLES DE REPRODUCCIÓN -->
       <div class="torii-bgm-controls-row">
-        <button type="button" class="torii-ctrl-btn" onclick="anteriorCancionBGM()" title="Canción anterior">⏮️</button>
-        <button type="button" class="torii-ctrl-btn play-btn" onclick="reproducirOPausarBGM(event)" title="${isPlaying ? 'Pausar' : 'Reproducir'}">
+        <button type="button" id="btn-bgm-prev" class="torii-ctrl-btn" title="Canción anterior">⏮️</button>
+        <button type="button" id="btn-bgm-play" class="torii-ctrl-btn play-btn" title="${isPlaying ? 'Pausar' : 'Reproducir'}">
           ${isPlaying ? '⏸️' : '▶️'}
         </button>
-        <button type="button" class="torii-ctrl-btn" onclick="siguienteCancionBGM(true)" title="Siguiente canción">⏭️</button>
+        <button type="button" id="btn-bgm-next" class="torii-ctrl-btn" title="Siguiente canción">⏭️</button>
       </div>
 
       <!-- CONTROL DE VOLUMEN -->
-      <div class="torii-volume-row" onclick="event.stopPropagation()">
+      <div class="torii-volume-row">
         <span>🔊</span>
-        <input type="range" id="rpg-volume-slider" class="torii-volume-slider" min="0" max="1" step="0.01" value="${currentVolume}" oninput="cambiarVolumenBGM(this.value)" onclick="event.stopPropagation()">
+        <input type="range" id="rpg-volume-slider" class="torii-volume-slider" min="0" max="1" step="0.01" value="${currentVolume}">
         <span id="torii-volume-percent" style="font-size:0.75rem; color:#94a3b8; min-width:32px; text-align:right;">${Math.round(currentVolume * 100)}%</span>
       </div>
 
@@ -995,22 +995,22 @@ function renderHeaderRPG_HUD() {
       <!-- LISTA DE CANCIONES (PLAYLIST) -->
       <div class="torii-playlist-header-row">
         <div class="torii-playlist-label">📜 Escoge una canción (${getBgmPlaylist().length}):</div>
-        <button type="button" class="torii-add-song-btn" onclick="document.getElementById('torii-bgm-file-input').click()" title="Agregar canción desde tu ordenador">
+        <button type="button" id="btn-bgm-add-song" class="torii-add-song-btn" title="Agregar canción desde tu ordenador">
           ➕ Agregar
         </button>
       </div>
       <!-- INPUT OCULTO PARA AGREGAR CANCIONES LOCALES -->
-      <input type="file" id="torii-bgm-file-input" accept="audio/*" style="display:none;" onchange="agregarCancionPersonalizada(event)">
+      <input type="file" id="torii-bgm-file-input" accept="audio/*" style="display:none;">
 
       <div class="torii-bgm-playlist-list">
         ${getBgmPlaylist().map((song, i) => `
-          <div class="torii-playlist-item ${i === currentSongIdx ? 'active' : ''}" onclick="cambiarCancionPorIndice(${i})">
+          <div class="torii-playlist-item ${i === currentSongIdx ? 'active' : ''}" data-song-idx="${i}">
             <span class="torii-track-num">${i + 1}.</span>
             <span class="torii-track-name" title="${song.title}">
               ${song.title}
               ${song.isCustom ? '<span style="font-size:0.62rem; background:rgba(56,189,248,0.2); color:#38bdf8; padding:1px 5px; border-radius:4px; margin-left:4px; font-weight:800;">MÍA</span>' : ''}
             </span>
-            ${song.isCustom ? `<button type="button" class="torii-del-song-btn" onclick="eliminarCancionPersonalizada(event, '${song.id}')" title="Eliminar de mi lista">🗑️</button>` : ''}
+            ${song.isCustom ? `<button type="button" class="torii-del-song-btn" data-song-id="${song.id}" title="Eliminar de mi lista">🗑️</button>` : ''}
             ${i === currentSongIdx ? (isPlaying ? '<span class="torii-track-eq">🎵</span>' : '<span>⏸️</span>') : ''}
           </div>
         `).join("")}
@@ -1020,8 +1020,8 @@ function renderHeaderRPG_HUD() {
 
 
     <!-- POPOUT COMPLETO DE PERFIL TRANSLÚCIDO -->
-    <div id="torii-profile-popout" class="torii-profile-popout theme-${hudTheme} ${wasProfileOpen ? 'open' : ''}" ${hudTheme === 'custom' && hudCustomBg ? `style="background-image: linear-gradient(rgba(10, 16, 28, 0.88), rgba(10, 16, 28, 0.94)), url('${hudCustomBg}'); background-size: cover; background-position: center;"` : ''} onclick="event.stopPropagation()">
-      <button type="button" class="torii-popout-close-btn" onclick="toggleToriiProfilePopout(event)" aria-label="Cerrar">&times;</button>
+    <div id="torii-profile-popout" class="torii-profile-popout theme-${hudTheme} ${wasProfileOpen ? 'open' : ''}" ${hudTheme === 'custom' && hudCustomBg ? `style="background-image: linear-gradient(rgba(10, 16, 28, 0.88), rgba(10, 16, 28, 0.94)), url('${hudCustomBg}'); background-size: cover; background-position: center;"` : ''}>
+      <button type="button" id="btn-close-profile-popout" class="torii-popout-close-btn" aria-label="Cerrar">&times;</button>
 
       <div class="torii-popout-avatar-row">
         <div class="torii-popout-avatar">
@@ -1048,7 +1048,7 @@ function renderHeaderRPG_HUD() {
 
         <div class="torii-popout-menu">
           <!-- BOTÓN EDITAR PERFIL -->
-          <button type="button" class="torii-menu-item" onclick="abrirModalEditarDesdePopout()">
+          <button type="button" id="btn-hud-edit-profile" class="torii-menu-item">
             <span class="torii-menu-icon">✏️</span>
             <div class="torii-menu-text">
               <span class="torii-menu-title">Editar perfil</span>
@@ -1070,6 +1070,40 @@ function renderHeaderRPG_HUD() {
       </div>
     </div>
   `;
+
+  hudBar.querySelector("#torii-user-pill-btn")?.addEventListener("click", toggleToriiProfilePopout);
+  hudBar.querySelector("#btn-toggle-rpg-sound")?.addEventListener("click", reproducirOPausarBGM);
+  hudBar.querySelector("#btn-open-bgm-popout")?.addEventListener("click", toggleToriiBgmPopout);
+  hudBar.querySelector("#btn-hud-quests-toggle")?.addEventListener("click", toggleDailyQuestsPanel);
+  hudBar.querySelector("#torii-yt-tab-quests")?.addEventListener("click", toggleDailyQuestsPanel);
+  hudBar.querySelector("#torii-yt-tab-bgm")?.addEventListener("click", toggleToriiBgmPopout);
+  hudBar.querySelector("#torii-yt-tab-profile")?.addEventListener("click", toggleToriiProfilePopout);
+
+  const bgmPopoutEl = hudBar.querySelector("#torii-bgm-popout");
+  bgmPopoutEl?.addEventListener("click", (e) => e.stopPropagation());
+  hudBar.querySelector("#btn-close-bgm-popout")?.addEventListener("click", toggleToriiBgmPopout);
+  hudBar.querySelector("#btn-bgm-prev")?.addEventListener("click", anteriorCancionBGM);
+  hudBar.querySelector("#btn-bgm-play")?.addEventListener("click", reproducirOPausarBGM);
+  hudBar.querySelector("#btn-bgm-next")?.addEventListener("click", () => siguienteCancionBGM(true));
+  hudBar.querySelector(".torii-volume-row")?.addEventListener("click", (e) => e.stopPropagation());
+  const volSlider = hudBar.querySelector("#rpg-volume-slider");
+  if (volSlider) {
+    volSlider.addEventListener("input", () => cambiarVolumenBGM(volSlider.value));
+    volSlider.addEventListener("click", (e) => e.stopPropagation());
+  }
+  const fileInputBgm = hudBar.querySelector("#torii-bgm-file-input");
+  hudBar.querySelector("#btn-bgm-add-song")?.addEventListener("click", () => fileInputBgm?.click());
+  fileInputBgm?.addEventListener("change", agregarCancionPersonalizada);
+  hudBar.querySelectorAll(".torii-playlist-item").forEach(item => {
+    item.addEventListener("click", () => cambiarCancionPorIndice(Number(item.dataset.songIdx)));
+  });
+  hudBar.querySelectorAll(".torii-del-song-btn").forEach(btn => {
+    btn.addEventListener("click", (e) => eliminarCancionPersonalizada(e, btn.dataset.songId));
+  });
+
+  hudBar.querySelector("#torii-profile-popout")?.addEventListener("click", (e) => e.stopPropagation());
+  hudBar.querySelector("#btn-close-profile-popout")?.addEventListener("click", toggleToriiProfilePopout);
+  hudBar.querySelector("#btn-hud-edit-profile")?.addEventListener("click", abrirModalEditarDesdePopout);
 }
 
 // Controladores globales de Popouts Torii
@@ -1448,7 +1482,7 @@ function renderDailyQuestsUI() {
         </h2>
         <div style="display: flex; align-items: center; gap: 10px;">
           <span style="font-size: 0.78rem; opacity: 0.8;">Se reinician cada día</span>
-          ${!isPerfil ? `<button type="button" onclick="toggleDailyQuestsPanel()" class="torii-popout-close-btn-small" title="Cerrar panel">&times;</button>` : ''}
+          ${!isPerfil ? `<button type="button" id="btn-close-daily-quests" class="torii-popout-close-btn-small" title="Cerrar panel">&times;</button>` : ''}
         </div>
       </div>
       <div class="quests-grid">
@@ -1467,7 +1501,7 @@ function renderDailyQuestsUI() {
                 <div class="quest-progress-track">
                   <div class="quest-progress-fill" style="width: ${pct}%;"></div>
                 </div>
-                <button class="btn-claim-quest ${m.completada && !m.reclamada ? 'claimable' : ''}" ${(!m.completada || m.reclamada) ? 'disabled' : ''} onclick="reclamarMisionDiaria(${idx})">
+                <button type="button" class="btn-claim-quest ${m.completada && !m.reclamada ? 'claimable' : ''}" data-quest-idx="${idx}" ${(!m.completada || m.reclamada) ? 'disabled' : ''}>
                   ${m.reclamada ? 'Reclamado' : (m.completada ? 'Reclamar' : `${pct}%`)}
                 </button>
               </div>
@@ -1477,6 +1511,11 @@ function renderDailyQuestsUI() {
       </div>
     </div>
   `;
+
+  container.querySelector("#btn-close-daily-quests")?.addEventListener("click", () => toggleDailyQuestsPanel());
+  container.querySelectorAll(".btn-claim-quest").forEach(btn => {
+    btn.addEventListener("click", () => reclamarMisionDiaria(Number(btn.dataset.questIdx)));
+  });
 }
 
 async function initRpgSystemModule() {

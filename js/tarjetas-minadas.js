@@ -256,11 +256,15 @@ function renderMinedCardsUI() {
       ? `<span style="background: rgba(255,140,0,0.18); color: var(--naranja, #ff8c00); padding: 2px 7px; border-radius: 6px; font-size: 0.72rem; font-weight: bold; margin-left: 6px;">🎬 Video</span>`
       : `<span style="background: rgba(20,100,130,0.15); color: var(--azul, #146482); padding: 2px 7px; border-radius: 6px; font-size: 0.72rem; font-weight: bold; margin-left: 6px;">🖼️ Imagen</span>`;
     cardDiv.innerHTML = `
-      <button class="mined-card-del" title="Eliminar de la lista" onclick="eliminarTarjetaMinadaLocal('${esc(tarjeta.id)}')">&times;</button>
+      <button type="button" class="mined-card-del" title="Eliminar de la lista">&times;</button>
       <span class="mined-card-time">⏱️ ${esc(tarjeta.fecha || "Captura")} ${badgeTipo}</span>
       <div class="mined-card-text">${esc(tarjeta.furigana)}</div>
       ${tradHtml}
     `;
+    const delBtn = cardDiv.querySelector(".mined-card-del");
+    if (delBtn) {
+      delBtn.addEventListener("click", () => eliminarTarjetaMinadaLocal(tarjeta.id));
+    }
     gridContainer.appendChild(cardDiv);
   });
 }

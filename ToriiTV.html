@@ -30,7 +30,7 @@
     <h1 class="logo-text">Nihongo no Torii</h1>
   </div>
 
-  <button class="hamburger" onclick="toggleMenu()" aria-label="Abrir menú">☰</button>
+  <button class="hamburger" aria-label="Abrir menú">☰</button>
 
   <nav id="menu" class="top-nav">
     <a href="index.html">Inicio</a>
@@ -38,7 +38,7 @@
 <a href="LecTorii.html">LecTorii</a>
     <a href="ToriiTV.html" class="active">ToriiTV</a>
     <a href="jlpt-simulador.html">Simulador JLPT</a>
-    <button id="dark-mode-toggle" class="theme-toggle-btn" onclick="toggleDarkMode()" aria-label="Alternar modo claro y oscuro" title="Lámpara Chochin (明 / 暗)">
+    <button id="dark-mode-toggle" class="theme-toggle-btn" aria-label="Alternar modo claro y oscuro" title="Lámpara Chochin (明 / 暗)">
       <!-- Interruptor Lámpara Japonesa (Chochin) -->
       <div id="lantern-assembly" class="lantern-assembly is-lit idle-sway">
         <!-- Tapa Superior (Kubi) -->
@@ -98,7 +98,7 @@
         </button>
 
         <!-- Estudio / Editor de Subtítulos -->
-        <button id="btn-toggle-sub-editor" class="compact-bar-btn" data-tooltip="Estudio y Editor de Subtítulos (Crear, Sincronizar, Editar)" onclick="typeof toggleSubtitleEditor === 'function' ? toggleSubtitleEditor() : document.getElementById('sub-editor-section')?.classList.toggle('oculto')">
+        <button id="btn-toggle-sub-editor" class="compact-bar-btn" data-tooltip="Estudio y Editor de Subtítulos (Crear, Sincronizar, Editar)">
           <span class="compact-btn-icon">🛠️</span>
           <span class="compact-btn-label">Editor</span>
         </button>

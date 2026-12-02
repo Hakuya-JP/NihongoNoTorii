@@ -225,13 +225,17 @@ function renderizarGaleriaCertificadosPerfil() {
           <p><strong>Fecha de Emisión:</strong> ${c.fecha}</p>
         </div>
         <div class="cert-card-actions">
-          <button class="btn btn-primary" onclick="abrirModalCertificadoPorId('${c.id}')" style="width: 100%; font-size: 0.88rem;">
+          <button type="button" class="btn btn-primary btn-view-cert" data-cert-id="${c.id}" style="width: 100%; font-size: 0.88rem;">
             👁️ Visualizar Certificado
           </button>
         </div>
       </div>
     `;
   }).join("");
+
+  container.querySelectorAll('.btn-view-cert').forEach(btn => {
+    btn.addEventListener('click', () => abrirModalCertificadoPorId(btn.dataset.certId));
+  });
 }
 
 function guardarCertificadoPDF() {
@@ -246,3 +250,12 @@ window.cerrarModalCertificado = cerrarModalCertificado;
 window.imprimirCertificado = imprimirCertificado;
 window.guardarCertificadoPDF = guardarCertificadoPDF;
 window.renderizarGaleriaCertificadosPerfil = renderizarGaleriaCertificadosPerfil;
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('.jlpt-cert-close-btn, .jlpt-cert-actions .btn-secondary').forEach(btn => {
+    btn.addEventListener('click', cerrarModalCertificado);
+  });
+  document.querySelectorAll('.jlpt-cert-actions .btn-print-cert').forEach(btn => {
+    btn.addEventListener('click', imprimirCertificado);
+  });
+});

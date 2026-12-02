@@ -161,7 +161,7 @@ function renderNivelSelector() {
   ];
 
   container.innerHTML = niveles.map(n => `
-    <div class="card jlpt-level-card ${n.id === estadoSimulador.nivelActual ? 'active' : ''}" onclick="seleccionarNivel('${n.id}')">
+    <div class="card jlpt-level-card ${n.id === estadoSimulador.nivelActual ? 'active' : ''}" data-level-id="${n.id}">
       <img src="${n.imagen}" alt="${n.nombre}" class="jlpt-card-img" />
       <div class="level-card-header">
         <h3>${n.nombre}</h3>
@@ -170,6 +170,10 @@ function renderNivelSelector() {
       <p>${n.desc}</p>
     </div>
   `).join("");
+
+  container.querySelectorAll('.jlpt-level-card').forEach(card => {
+    card.addEventListener('click', () => seleccionarNivel(card.dataset.levelId));
+  });
 }
 
 function seleccionarNivel(nivelKey) {
@@ -468,7 +472,7 @@ function renderPreguntaActual() {
   container.innerHTML = `
     <div class="question-header-tag">
       <span>${pregunta.seccionIcono} ${pregunta.seccionNombre}</span>
-      <button class="btn-flag-question ${estaMarcada ? 'flagged' : ''}" onclick="toggleMarcarPregunta(${pregunta.globalIndex})">
+      <button type="button" class="btn-flag-question ${estaMarcada ? 'flagged' : ''}" data-global-index="${pregunta.globalIndex}">
         ${estaMarcada ? '📌 Marcada para revisión' : '📍 Marcar pregunta'}
       </button>
     </div>
@@ -481,7 +485,7 @@ function renderPreguntaActual() {
         ${mondaiInstruccionText ? `<div class="mondai-instruction-text">${mondaiInstruccionText}</div>` : ''}
         ${mondaiImg ? `
           <div class="mondai-image-box">
-            <div class="mondai-image-wrapper" onclick="abrirModalImagen('${mondaiImg}')" title="Haz clic para ampliar la instrucción/ejemplo del もんだい">
+            <div class="mondai-image-wrapper" data-img-src="${mondaiImg}" title="Haz clic para ampliar la instrucción/ejemplo del もんだい">
               <img src="${mondaiImg}" alt="Instrucción de ${mondaiTitulo}">
               <span class="image-zoom-hint">🔍 Haz clic para ampliar</span>
             </div>
@@ -515,7 +519,7 @@ function renderPreguntaActual() {
 
     ${imgUrl ? `
       <div class="question-image-box">
-        <div class="question-image-wrapper" onclick="abrirModalImagen('${imgUrl}')" title="Haz clic para ampliar la imagen">
+        <div class="question-image-wrapper" data-img-src="${imgUrl}" title="Haz clic para ampliar la imagen">
           <img src="${imgUrl}" alt="Imagen de apoyo para la pregunta">
           <span class="image-zoom-hint">🔍 Haz clic para ampliar</span>
         </div>
@@ -524,13 +528,26 @@ function renderPreguntaActual() {
 
     <div class="question-options-list">
       ${pregunta.opciones.map((opcionStr, opcIdx) => `
-        <div class="option-chip ${respuestaGuardada === opcIdx ? 'selected' : ''}" onclick="seleccionarRespuesta(${pregunta.globalIndex}, ${opcIdx})">
+        <div class="option-chip ${respuestaGuardada === opcIdx ? 'selected' : ''}" data-global-index="${pregunta.globalIndex}" data-opc-idx="${opcIdx}">
           <span class="option-radio">${respuestaGuardada === opcIdx ? '🔘' : '⚪'}</span>
           <span class="option-text">${opcionStr}</span>
         </div>
       `).join("")}
     </div>
   `;
+
+  const flagBtn = container.querySelector('.btn-flag-question');
+  if (flagBtn) {
+    flagBtn.addEventListener('click', () => toggleMarcarPregunta(Number(flagBtn.dataset.globalIndex)));
+  }
+  container.querySelectorAll('.mondai-image-wrapper, .question-image-wrapper').forEach(wrap => {
+    wrap.addEventListener('click', () => abrirModalImagen(wrap.dataset.imgSrc));
+  });
+  container.querySelectorAll('.option-chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      seleccionarRespuesta(Number(chip.dataset.globalIndex), Number(chip.dataset.opcIdx));
+    });
+  });
 
   // Actualizar botones de navegación inferior
   const btnPrev = document.getElementById("btn-prev-question");
@@ -580,10 +597,13 @@ function renderPaletaNavegacion() {
   let html = "";
 
   for (let i = 0; i < total; i++) {
-    html += `<button id="palette-btn-${i}" class="palette-num-btn" onclick="irAPregunta(${i})">${i + 1}</button>`;
+    html += `<button id="palette-btn-${i}" type="button" class="palette-num-btn" data-q-index="${i}">${i + 1}</button>`;
   }
 
   container.innerHTML = html;
+  container.querySelectorAll('.palette-num-btn').forEach(btn => {
+    btn.addEventListener('click', () => irAPregunta(Number(btn.dataset.qIndex)));
+  });
 
   // Actualizar botón de entregar de la paleta
   const submitBtn = document.querySelector(".btn-submit-exam");
@@ -591,10 +611,8 @@ function renderPaletaNavegacion() {
     const esUltimaSeccion = (estadoSimulador.seccionActualIndex === estadoSimulador.examenActual.secciones.length - 1);
     if (esUltimaSeccion) {
       submitBtn.innerHTML = "🏁 Finalizar y Entregar Examen";
-      submitBtn.onclick = () => finalizarSeccionActual();
     } else {
       submitBtn.innerHTML = `☕ Completar Sección ${estadoSimulador.seccionActualIndex + 1}`;
-      submitBtn.onclick = () => finalizarSeccionActual();
     }
   }
 
@@ -814,7 +832,7 @@ function mostrarPantallaResultados(correctas, total, porcentaje, aprobado, desgl
       const certIdToOpen = (certGenerado && certGenerado.id) ? certGenerado.id : "";
       certBtnHtml = `
         <div style="margin-top: 18px;">
-          <button class="btn btn-primary" onclick="abrirModalCertificadoPorId('${certIdToOpen}')" style="font-size: 1.05rem; padding: 12px 24px; background: linear-gradient(135deg, #b8860b 0%, #8b6508 100%); border: none; box-shadow: 0 4px 15px rgba(184, 134, 11, 0.4); cursor: pointer;">
+          <button type="button" class="btn btn-primary btn-open-cert-result" data-cert-id="${certIdToOpen}" style="font-size: 1.05rem; padding: 12px 24px; background: linear-gradient(135deg, #b8860b 0%, #8b6508 100%); border: none; box-shadow: 0 4px 15px rgba(184, 134, 11, 0.4); cursor: pointer;">
             📜 Ver y Descargar mi Certificado Oficial JLPT ${lvlKey}
           </button>
         </div>
@@ -827,6 +845,10 @@ function mostrarPantallaResultados(correctas, total, porcentaje, aprobado, desgl
       <p>${aprobado ? `¡Has completado las 3 secciones con éxito, obteniendo tu certificado oficial y los XP de este nivel! 🔓` : 'Sigue practicando las 3 secciones del examen y vuelve a intentarlo.'}</p>
       ${certBtnHtml}
     `;
+    const openCertBtn = banner.querySelector('.btn-open-cert-result');
+    if (openCertBtn) {
+      openCertBtn.addEventListener('click', () => abrirModalCertificadoPorId(openCertBtn.dataset.certId));
+    }
   }
 
   document.getElementById("result-score-number").innerText = `${correctas} / ${total}`;
@@ -883,7 +905,7 @@ function mostrarPantallaResultados(correctas, total, porcentaje, aprobado, desgl
               ${mondaiInstruccionText ? `<div class="mondai-instruction-text" style="font-size: 1.05rem;">${mondaiInstruccionText}</div>` : ''}
               ${mondaiImg ? `
                 <div class="mondai-image-box" style="margin-top: 8px;">
-                  <div class="mondai-image-wrapper" onclick="abrirModalImagen('${mondaiImg}')" title="Haz clic para ampliar">
+                  <div class="mondai-image-wrapper" data-img-src="${mondaiImg}" title="Haz clic para ampliar">
                     <img src="${mondaiImg}" alt="Instrucción de ${mondaiTitulo}">
                     <span class="image-zoom-hint">🔍 Ampliar instrucción</span>
                   </div>
@@ -909,7 +931,7 @@ function mostrarPantallaResultados(correctas, total, porcentaje, aprobado, desgl
 
           ${imgUrl ? `
             <div class="question-image-box" style="margin-bottom: 14px;">
-              <div class="question-image-wrapper" onclick="abrirModalImagen('${imgUrl}')" title="Haz clic para ampliar">
+              <div class="question-image-wrapper" data-img-src="${imgUrl}" title="Haz clic para ampliar">
                 <img src="${imgUrl}" alt="Imagen de apoyo">
                 <span class="image-zoom-hint">🔍 Ampliar</span>
               </div>
@@ -924,6 +946,9 @@ function mostrarPantallaResultados(correctas, total, porcentaje, aprobado, desgl
         </div>
       `;
     }).join("");
+    containerRevision.querySelectorAll('.mondai-image-wrapper, .question-image-wrapper').forEach(wrap => {
+      wrap.addEventListener('click', () => abrirModalImagen(wrap.dataset.imgSrc));
+    });
   }
 }
 
@@ -971,3 +996,35 @@ function cerrarModalImagen(event) {
     }
   }
 }
+
+document.addEventListener("DOMContentLoaded", () => {
+  const selectVersion = document.getElementById("select-version-examen");
+  if (selectVersion) selectVersion.addEventListener("change", cambiarExamenSeleccionado);
+
+  const btnStart = document.querySelector(".btn-start-exam");
+  if (btnStart) btnStart.addEventListener("click", comenzarSimulacro);
+
+  const btnSubmit = document.querySelector(".btn-submit-exam");
+  if (btnSubmit) btnSubmit.addEventListener("click", finalizarSeccionActual);
+
+  const btnPrev = document.getElementById("btn-prev-question");
+  if (btnPrev) btnPrev.addEventListener("click", anteriorPregunta);
+
+  const btnNext = document.getElementById("btn-next-question");
+  if (btnNext) btnNext.addEventListener("click", siguientePregunta);
+
+  const btnVolver = document.getElementById("btn-volver-selector-jlpt");
+  if (btnVolver) btnVolver.addEventListener("click", volverAlSelectorJLPT);
+
+  const imgModal = document.getElementById("jlpt-image-modal");
+  if (imgModal) imgModal.addEventListener("click", cerrarModalImagen);
+
+  const imgModalClose = document.querySelector(".jlpt-image-modal-close");
+  if (imgModalClose) imgModalClose.addEventListener("click", cerrarModalImagen);
+
+  const btnIniciarSec = document.getElementById("btn-iniciar-seccion-1");
+  if (btnIniciarSec) btnIniciarSec.addEventListener("click", iniciarSeccionActual);
+
+  const btnSkipBreak = document.getElementById("btn-skip-break");
+  if (btnSkipBreak) btnSkipBreak.addEventListener("click", omitirDescanso);
+});
