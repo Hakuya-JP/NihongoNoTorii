@@ -617,6 +617,16 @@
     return false;
   }
 
+  const MAX_ZIP_ENTRIES = 3000;
+  const MAX_ZIP_UNCOMPRESSED_BYTES = 2 * 1024 * 1024 * 1024; // 2 GB
+
+  function hasPathTraversal(relativePath) {
+    if (!relativePath || typeof relativePath !== 'string') return true;
+    if (relativePath.includes('..')) return true;
+    const parts = relativePath.replace(/\\/g, '/').split('/');
+    return parts.some(part => part === '..');
+  }
+
   // Descomprimir y procesar un archivo CBZ o ZIP
   async function processCbzOrZipFile(file, customTitle = '', customVolume = '', progressCallback, externalMokuroJson = null) {
     if (typeof JSZip === 'undefined') {
@@ -633,10 +643,25 @@
     let mokuroJson = externalMokuroJson || null;
     let mokuroFilename = null;
     const imageEntries = [];
+    let totalEntries = 0;
+    let estimatedUncompressedBytes = 0;
 
     // Buscar archivos de imagen y archivos .mokuro / json dentro del zip
     zipData.forEach((relativePath, zipEntry) => {
+      totalEntries++;
+      if (totalEntries > MAX_ZIP_ENTRIES) {
+        return;
+      }
+
       if (zipEntry.dir) return;
+      if (hasPathTraversal(relativePath)) return;
+
+      const entrySize = zipEntry._data && typeof zipEntry._data.uncompressedSize === 'number'
+        ? zipEntry._data.uncompressedSize
+        : 0;
+      if (entrySize > 0) {
+        estimatedUncompressedBytes += entrySize;
+      }
 
       const lower = relativePath.toLowerCase();
       if ((lower.endsWith('.mokuro') || lower.endsWith('.json')) && !lower.includes('__macosx')) {
@@ -646,6 +671,13 @@
       }
     });
 
+    if (totalEntries > MAX_ZIP_ENTRIES) {
+      throw new Error(`El archivo CBZ/ZIP supera el límite máximo de ${MAX_ZIP_ENTRIES} entradas.`);
+    }
+    if (estimatedUncompressedBytes > MAX_ZIP_UNCOMPRESSED_BYTES) {
+      throw new Error('El archivo CBZ/ZIP supera el límite máximo de 2 GB descomprimidos.');
+    }
+
     if (imageEntries.length === 0) {
       throw new Error('El archivo CBZ/ZIP no contiene imágenes legibles.');
     }
@@ -653,12 +685,25 @@
     // Ordenar páginas numéricamente
     imageEntries.sort(naturalSort);
 
+    let actualUncompressedBytes = 0;
+    const trackDecompressedBytes = (bytesCount) => {
+      actualUncompressedBytes += bytesCount;
+      if (actualUncompressedBytes > MAX_ZIP_UNCOMPRESSED_BYTES) {
+        throw new Error('El archivo CBZ/ZIP supera el límite máximo de 2 GB descomprimidos.');
+      }
+    };
+
     // Si tiene archivo mokuro interno y no se pasó uno externo, leerlo
     if (mokuroFilename && !mokuroJson) {
       try {
-        const mokuroText = await zipData.file(mokuroFilename).async('string');
+        const mokuroBlob = await zipData.file(mokuroFilename).async('blob');
+        trackDecompressedBytes(mokuroBlob.size || 0);
+        const mokuroText = await mokuroBlob.text();
         mokuroJson = JSON.parse(mokuroText);
       } catch (e) {
+        if (e && e.message && e.message.includes('2 GB')) {
+          throw e;
+        }
         console.warn('No se pudo parsear el archivo mokuro interno:', e);
       }
     }
@@ -693,6 +738,7 @@
     for (let i = 0; i < totalImages; i++) {
       const entryName = imageEntries[i];
       const blob = await zipData.file(entryName).async('blob');
+      trackDecompressedBytes(blob.size || 0);
       const filename = entryName.replace(/\\/g, '/').split('/').pop().trim();
       imageBlobs.set(filename, blob);
 
@@ -1679,7 +1725,7 @@
 
       volCard.innerHTML = `
         <div class="volume-thumb-wrap" title="Cambiar portada de este volumen">
-          <img src="${vol.coverDataUrl || COVER_PLACEHOLDER}" alt="${escapeHtml(extractVolumeLabel(vol))}" class="volume-thumb" loading="lazy" decoding="async">
+          <img src="${escapeHtml(sanitizeCoverUrl(vol.coverDataUrl))}" alt="${escapeHtml(extractVolumeLabel(vol))}" class="volume-thumb" loading="lazy" decoding="async">
           <button class="btn-cover-thumb-overlay" title="Cambiar portada">📷</button>
         </div>
         <div class="volume-body">
@@ -1933,6 +1979,20 @@
     });
   }
 
+  function sanitizeCoverUrl(url) {
+    if (!url || typeof url !== 'string') return COVER_PLACEHOLDER;
+    const trimmed = url.trim();
+    if (trimmed === COVER_PLACEHOLDER) return COVER_PLACEHOLDER;
+    const lower = trimmed.toLowerCase();
+    if (lower.startsWith('data:image/') && !lower.startsWith('data:image/svg+xml')) {
+      return trimmed;
+    }
+    if (lower.startsWith('blob:')) {
+      return trimmed;
+    }
+    return COVER_PLACEHOLDER;
+  }
+
   // ========================================================================
   // INICIALIZACIÓN DE MODAL DE CARGA UNIFICADO (CBZ, ZIP, CARPETA)
   // ========================================================================
@@ -2031,6 +2091,36 @@
   }
   window.ToriiRemoveTrustedSource = removeTrustedSource;
 
+  function sanitizeHttpUrl(rawUrl, baseHref = null) {
+    if (!rawUrl || typeof rawUrl !== 'string') return '';
+    try {
+      const u = baseHref ? new URL(rawUrl.trim(), baseHref) : new URL(rawUrl.trim());
+      if (u.protocol === 'http:' || u.protocol === 'https:') {
+        return u.href;
+      }
+    } catch (e) {}
+    return '';
+  }
+
+  function truncateLabel(str, maxLen = 120) {
+    if (!str || typeof str !== 'string') return '';
+    const trimmed = str.trim();
+    return trimmed.length > maxLen ? trimmed.slice(0, maxLen) : trimmed;
+  }
+
+  function unwrapProxyUrl(url) {
+    if (!url || typeof url !== 'string') return '';
+    if (url.startsWith('/api/proxy')) {
+      try {
+        const u = new URL(url, window.location.href);
+        if (u.searchParams.has('url')) {
+          return sanitizeHttpUrl(u.searchParams.get('url'));
+        }
+      } catch (e) {}
+    }
+    return sanitizeHttpUrl(url);
+  }
+
   // Extrae parámetros de importación desde query string (?cbz=...) o hash (#/upload?cbz=...)
   function getRemoteImportParams() {
     const search = window.location.search || '';
@@ -2057,16 +2147,23 @@
       }
     }
 
-    const cbz = params.get('cbz') || params.get('archive') || params.get('file');
-    const manifest = params.get('manifest');
-    const ocr = params.get('ocr');
-    const cover = params.get('cover');
-    const title = params.get('title') || params.get('series');
-    const volume = params.get('volume');
+    const rawCbz = params.get('cbz') || params.get('archive') || params.get('file');
+    const rawManifest = params.get('manifest');
+    const rawOcr = params.get('ocr');
+    const rawCover = params.get('cover');
+    const rawTitle = params.get('title') || params.get('series');
+    const rawVolume = params.get('volume');
+
+    const cbz = sanitizeHttpUrl(rawCbz);
+    const manifest = sanitizeHttpUrl(rawManifest);
+    const ocr = sanitizeHttpUrl(rawOcr);
+    const cover = sanitizeHttpUrl(rawCover);
+    const title = truncateLabel(rawTitle, 120);
+    const volume = truncateLabel(rawVolume, 120);
 
     if (!cbz && !manifest) return null;
 
-    return { cbz, manifest, ocr, cover, title, volume };
+    return { cbz, manifest, ocr, cover, title, volume, rawCover: rawCover || '' };
   }
 
   // Convierte URLs externas con restricciones CORS al túnel proxy universal de la app (/api/proxy?url=...)
@@ -2087,53 +2184,66 @@
     }
   }
 
-  // Realiza fetch con reintento y fallback CORS por si el servidor remoto restringe peticiones directas
-  async function fetchWithFallback(url, options = {}) {
-    const targetUrl = resolveProxiedUrl(url);
-    try {
-      const res = await fetch(targetUrl, options);
-      if (res.ok) return res;
-      if (targetUrl !== url) {
-        throw new Error(`HTTP ${res.status}`);
-      }
-      return res;
-    } catch (err) {
-      // Fallback si falla el túnel interno (ej. en desarrollo local sin Vercel):
-      // Extraer la URL original del parámetro si venía empaquetada en /api/proxy
-      let rawUrl = url;
-      if (typeof url === 'string') {
-        try {
-          const u = new URL(url, window.location.href);
-          if (u.searchParams.has('url')) {
-            rawUrl = u.searchParams.get('url');
-          }
-        } catch (e) {}
+  const PROXY_ERROR_STATUSES = [403, 413, 415, 502, 504];
 
-        if (/^https?:\/\//i.test(rawUrl)) {
-          const fallbackProxies = [
-            `https://api.allorigins.win/raw?url=${encodeURIComponent(rawUrl)}`,
-            `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(rawUrl)}`
-          ];
-
-          for (const proxyUrl of fallbackProxies) {
-            try {
-              const fallbackRes = await fetch(proxyUrl, options);
-              if (fallbackRes.ok) return fallbackRes;
-            } catch (fbErr) {
-              console.warn('[ToriiManga] Fallback proxy error:', fbErr);
-            }
-          }
+  async function extractProxyErrorMessage(res) {
+    if (PROXY_ERROR_STATUSES.includes(res.status)) {
+      try {
+        const data = await res.clone().json();
+        if (data && typeof data.error === 'string' && data.error.trim()) {
+          return data.error.trim();
         }
-      }
-      throw err;
+      } catch (e) {}
     }
+    return `Error HTTP ${res.status} (${res.statusText || 'Error'}) al descargar el archivo.`;
+  }
+
+  // Para URLs externas intenta primero fetch directo; si falla por red/CORS, reintenta por /api/proxy?url=
+  async function fetchWithFallback(url, options = {}) {
+    const rawUrl = unwrapProxyUrl(url) || url;
+    const parsed = (() => {
+      try {
+        return new URL(rawUrl, window.location.href);
+      } catch (e) {
+        return null;
+      }
+    })();
+
+    const isExternal = parsed && parsed.origin !== window.location.origin && ['http:', 'https:'].includes(parsed.protocol);
+
+    if (!isExternal) {
+      const directSameOrigin = await fetch(rawUrl, options);
+      if (!directSameOrigin.ok) {
+        throw new Error(await extractProxyErrorMessage(directSameOrigin));
+      }
+      return directSameOrigin;
+    }
+
+    try {
+      const directRes = await fetch(parsed.href, options);
+      if (directRes.ok) {
+        return directRes;
+      }
+    } catch (err) {
+      if (err && err.name === 'AbortError') {
+        throw err;
+      }
+    }
+
+    const proxyUrl = `/api/proxy?url=${encodeURIComponent(parsed.href)}`;
+    const proxyRes = await fetch(proxyUrl, options);
+    if (!proxyRes.ok) {
+      throw new Error(await extractProxyErrorMessage(proxyRes));
+    }
+    return proxyRes;
   }
 
   // Descarga un archivo con seguimiento de progreso real mediante ReadableStream
-  async function downloadRemoteFileWithProgress(url, progressCb) {
-    const response = await fetchWithFallback(url);
+  async function downloadRemoteFileWithProgress(url, progressCb, signal = null) {
+    const fetchOpts = signal ? { signal } : {};
+    const response = await fetchWithFallback(url, fetchOpts);
     if (!response.ok) {
-      throw new Error(`Error HTTP ${response.status} (${response.statusText}) al descargar el archivo.`);
+      throw new Error(await extractProxyErrorMessage(response));
     }
 
     const contentLength = response.headers.get('content-length');
@@ -2162,6 +2272,35 @@
     return new Blob(chunks, { type: 'application/octet-stream' });
   }
 
+  let activeRemoteDownloadController = null;
+
+  function showDownloadToastWithCancel(hostLabel, onCancel) {
+    removeDownloadToast();
+    const toast = document.createElement('div');
+    toast.id = 'torii-download-cancel-toast';
+    toast.style.cssText = 'position:fixed; bottom:20px; left:20px; z-index:10050; background:#111827; color:#f9fafb; padding:10px 14px; border-radius:10px; box-shadow:0 8px 24px rgba(0,0,0,0.28); display:flex; align-items:center; gap:12px; font-size:0.85rem; max-width:90vw;';
+
+    const textSpan = document.createElement('span');
+    textSpan.textContent = `📥 Descargando desde ${hostLabel || 'servidor externo'}`;
+
+    const cancelBtn = document.createElement('button');
+    cancelBtn.type = 'button';
+    cancelBtn.textContent = 'Cancelar';
+    cancelBtn.style.cssText = 'background:#ef4444; color:#fff; border:none; border-radius:6px; padding:4px 10px; font-size:0.78rem; font-weight:600; cursor:pointer;';
+    cancelBtn.onclick = () => {
+      if (typeof onCancel === 'function') onCancel();
+    };
+
+    toast.appendChild(textSpan);
+    toast.appendChild(cancelBtn);
+    document.body.appendChild(toast);
+  }
+
+  function removeDownloadToast() {
+    const existing = document.getElementById('torii-download-cancel-toast');
+    if (existing) existing.remove();
+  }
+
   // Detecta y prepara el modal de importación remota si hay parámetros en la URL
   async function checkAndHandleRemoteImport(explicitParams = null) {
     const params = explicitParams || getRemoteImportParams();
@@ -2172,6 +2311,7 @@
 
     const seriesTitleEl = document.getElementById('remote-import-series-title');
     const volumeTitleEl = document.getElementById('remote-import-volume-title');
+    const hostInfoEl = document.getElementById('remote-import-host-info');
     const fileSizeEl = document.getElementById('remote-import-file-size');
     const coverImgEl = document.getElementById('remote-import-cover-img');
     const coverPlaceholderEl = document.getElementById('remote-import-cover-placeholder');
@@ -2192,10 +2332,105 @@
     if (progressWrap) progressWrap.style.display = 'none';
     if (successRow) successRow.style.display = 'none';
 
-    // Comprobar autorización de fuente externa por parte del usuario
-    const sourceCandidate = params.manifest || params.cbz || '';
-    const sourceDomain = extractDomain(sourceCandidate);
-    const isTrusted = !sourceDomain || isSourceTrusted(sourceDomain);
+    if (coverImgEl) {
+      coverImgEl.src = '';
+      coverImgEl.style.display = 'none';
+      delete coverImgEl.dataset.proxyRetried;
+    }
+    if (coverPlaceholderEl) coverPlaceholderEl.style.display = 'block';
+
+    let seriesName = truncateLabel(params.title, 120) || 'Manga';
+    let volumeName = truncateLabel(params.volume, 120) || 'Volumen 1';
+    let cbzUrl = params.cbz ? sanitizeHttpUrl(params.cbz) : '';
+    let ocrUrl = params.ocr ? sanitizeHttpUrl(params.ocr) : '';
+    let coverUrl = params.cover ? sanitizeHttpUrl(params.cover) : '';
+    if (!coverUrl && params.rawCover && params.manifest) {
+      try {
+        const baseOrigin = new URL(params.manifest).origin;
+        coverUrl = sanitizeHttpUrl(`${baseOrigin}/catalog/api/cover?path=${encodeURIComponent(params.rawCover)}`);
+      } catch (e) {}
+    }
+    let expectedSize = 0;
+    let manifestData = null;
+
+    // Mostrar modal preliminarmente
+    if (seriesTitleEl) seriesTitleEl.textContent = 'Consultando información del enlace...';
+    if (volumeTitleEl) volumeTitleEl.textContent = 'Por favor espera un momento';
+    if (hostInfoEl) hostInfoEl.textContent = 'Archivo alojado en: calculando...';
+    if (fileSizeEl) fileSizeEl.textContent = 'Calculando tamaño...';
+    modalRemote.classList.add('active');
+
+    // Si viene manifestUrl, consultar la fuente para obtener metadatos y enlaces directos
+    if (params.manifest) {
+      try {
+        const mRes = await fetchWithFallback(params.manifest);
+        if (mRes.ok) {
+          manifestData = await mRes.json();
+          let baseOrigin = '';
+          try {
+            baseOrigin = new URL(params.manifest).origin;
+          } catch (e) {}
+
+          if (manifestData.series) seriesName = truncateLabel(String(manifestData.series), 120) || seriesName;
+          if (manifestData.volume) volumeName = truncateLabel(String(manifestData.volume), 120) || volumeName;
+          if (manifestData.archive && manifestData.archive.url) {
+            const fullArchiveUrl = baseOrigin ? new URL(manifestData.archive.url, baseOrigin).href : manifestData.archive.url;
+            const validCbz = sanitizeHttpUrl(fullArchiveUrl);
+            if (validCbz) {
+              cbzUrl = validCbz;
+              if (manifestData.archive.size) expectedSize = manifestData.archive.size;
+            }
+          }
+          if (manifestData.ocr && manifestData.ocr.url) {
+            const fullOcrUrl = baseOrigin ? new URL(manifestData.ocr.url, baseOrigin).href : manifestData.ocr.url;
+            const validOcr = sanitizeHttpUrl(fullOcrUrl);
+            if (validOcr) ocrUrl = validOcr;
+          }
+          if (manifestData.cover && manifestData.cover.url) {
+            const fullCoverUrl = baseOrigin ? new URL(manifestData.cover.url, baseOrigin).href : manifestData.cover.url;
+            const validCover = sanitizeHttpUrl(fullCoverUrl);
+            if (validCover) coverUrl = validCover;
+          }
+        }
+      } catch (mErr) {
+        console.warn('[ToriiManga] Error obteniendo manifest remoto:', mErr);
+      }
+    }
+
+    // Deducir nombres si no vinieron en el manifest
+    if (seriesName === 'Manga' && cbzUrl) {
+      try {
+        const urlObj = new URL(cbzUrl);
+        const parts = urlObj.pathname.split('/').filter(Boolean);
+        const filename = truncateLabel(decodeURIComponent(parts.pop() || '').replace(/\.cbz$/i, ''), 120);
+        if (parts.length > 0) {
+          const possibleSeries = truncateLabel(decodeURIComponent(parts.pop() || ''), 120);
+          if (possibleSeries && possibleSeries !== 'api' && possibleSeries !== 'static' && possibleSeries !== 'manga') {
+            seriesName = possibleSeries;
+            volumeName = filename;
+          } else if (filename) {
+            seriesName = filename;
+          }
+        } else if (filename) {
+          seriesName = filename;
+        }
+      } catch (e) {}
+    }
+
+    // Calcular el host real exclusivamente desde cbzUrl (o fallback vacío si no existe)
+    let cbzHost = '';
+    if (cbzUrl) {
+      try {
+        cbzHost = new URL(cbzUrl).hostname.toLowerCase();
+      } catch (e) {}
+    }
+
+    if (hostInfoEl) {
+      hostInfoEl.textContent = `Archivo alojado en: ${cbzHost || 'desconocido'}`;
+    }
+
+    // Comprobar autorización de fuente externa usando exclusivamente el hostname de cbzUrl
+    const isTrusted = !cbzHost || isSourceTrusted(cbzHost);
 
     if (authBox) {
       if (isTrusted) {
@@ -2203,12 +2438,12 @@
         if (actionsRow) actionsRow.style.display = 'flex';
       } else {
         authBox.style.display = 'block';
-        if (authDomainEl) authDomainEl.textContent = sourceDomain;
+        if (authDomainEl) authDomainEl.textContent = cbzHost;
         if (actionsRow) actionsRow.style.display = 'none';
 
         if (btnAuthAndDownload) {
           btnAuthAndDownload.onclick = () => {
-            addTrustedSource(sourceDomain);
+            addTrustedSource(cbzHost);
             authBox.style.display = 'none';
             if (actionsRow) actionsRow.style.display = 'flex';
             startRemoteImportProcess();
@@ -2226,92 +2461,6 @@
       }
     } else {
       if (actionsRow) actionsRow.style.display = 'flex';
-    }
-
-    if (coverImgEl) {
-      coverImgEl.src = '';
-      coverImgEl.style.display = 'none';
-    }
-    if (coverPlaceholderEl) coverPlaceholderEl.style.display = 'block';
-
-    let seriesName = params.title || 'Manga';
-    let volumeName = params.volume || 'Volumen 1';
-    let cbzUrl = params.cbz ? resolveProxiedUrl(params.cbz) : '';
-    let ocrUrl = params.ocr ? resolveProxiedUrl(params.ocr) : '';
-    let coverUrl = '';
-    if (params.cover) {
-      if (/^https?:\/\//i.test(params.cover)) {
-        coverUrl = resolveProxiedUrl(params.cover);
-      } else if (params.manifest) {
-        try {
-          const baseOrigin = new URL(params.manifest, window.location.href).origin;
-          coverUrl = resolveProxiedUrl(`${baseOrigin}/catalog/api/cover?path=${encodeURIComponent(params.cover)}`);
-        } catch (e) {
-          coverUrl = resolveProxiedUrl(params.cover);
-        }
-      } else {
-        coverUrl = resolveProxiedUrl(params.cover);
-      }
-    }
-    let expectedSize = 0;
-    let manifestData = null;
-
-    // Mostrar modal preliminarmente
-    if (seriesTitleEl) seriesTitleEl.textContent = 'Consultando información del enlace...';
-    if (volumeTitleEl) volumeTitleEl.textContent = 'Por favor espera un momento';
-    if (fileSizeEl) fileSizeEl.textContent = 'Calculando tamaño...';
-    modalRemote.classList.add('active');
-
-    // Si viene manifestUrl, consultar la fuente para obtener metadatos y enlaces directos
-    if (params.manifest) {
-      try {
-        const mRes = await fetchWithFallback(params.manifest);
-        if (mRes.ok) {
-          manifestData = await mRes.json();
-          let baseOrigin = '';
-          try {
-            baseOrigin = new URL(params.manifest, window.location.href).origin;
-          } catch (e) {}
-
-          if (manifestData.series) seriesName = manifestData.series;
-          if (manifestData.volume) volumeName = manifestData.volume;
-          if (manifestData.archive && manifestData.archive.url) {
-            const fullArchiveUrl = baseOrigin ? new URL(manifestData.archive.url, baseOrigin).href : manifestData.archive.url;
-            cbzUrl = resolveProxiedUrl(fullArchiveUrl);
-            if (manifestData.archive.size) expectedSize = manifestData.archive.size;
-          }
-          if (manifestData.ocr && manifestData.ocr.url) {
-            const fullOcrUrl = baseOrigin ? new URL(manifestData.ocr.url, baseOrigin).href : manifestData.ocr.url;
-            ocrUrl = resolveProxiedUrl(fullOcrUrl);
-          }
-          if (manifestData.cover && manifestData.cover.url) {
-            const fullCoverUrl = baseOrigin ? new URL(manifestData.cover.url, baseOrigin).href : manifestData.cover.url;
-            coverUrl = resolveProxiedUrl(fullCoverUrl);
-          }
-        }
-      } catch (mErr) {
-        console.warn('[ToriiManga] Error obteniendo manifest remoto:', mErr);
-      }
-    }
-
-    // Deducir nombres si no vinieron en el manifest
-    if (seriesName === 'Manga' && cbzUrl) {
-      try {
-        const urlObj = new URL(cbzUrl, window.location.href);
-        const parts = urlObj.pathname.split('/').filter(Boolean);
-        const filename = decodeURIComponent(parts.pop() || '').replace(/\.cbz$/i, '');
-        if (parts.length > 0) {
-          const possibleSeries = decodeURIComponent(parts.pop() || '');
-          if (possibleSeries && possibleSeries !== 'api' && possibleSeries !== 'static' && possibleSeries !== 'manga') {
-            seriesName = possibleSeries;
-            volumeName = filename;
-          } else {
-            seriesName = filename;
-          }
-        } else {
-          seriesName = filename;
-        }
-      } catch (e) {}
     }
 
     if (seriesTitleEl) seriesTitleEl.textContent = seriesName;
@@ -2341,9 +2490,16 @@
         if (coverPlaceholderEl) coverPlaceholderEl.style.display = 'none';
       };
       coverImgEl.onerror = () => {
-        if (coverUrl && !coverImgEl.src.includes('codetabs') && !coverImgEl.src.includes('allorigins')) {
-          coverImgEl.src = `https://api.allorigins.win/raw?url=${encodeURIComponent(coverUrl)}`;
+        if (!coverImgEl.dataset.proxyRetried) {
+          const proxiedCover = resolveProxiedUrl(coverUrl);
+          if (proxiedCover && proxiedCover !== coverUrl) {
+            coverImgEl.dataset.proxyRetried = '1';
+            coverImgEl.src = proxiedCover;
+            return;
+          }
         }
+        coverImgEl.style.display = 'none';
+        if (coverPlaceholderEl) coverPlaceholderEl.style.display = 'block';
       };
       coverImgEl.src = coverUrl;
     }
@@ -2352,6 +2508,7 @@
       seriesName,
       volumeName,
       cbzUrl,
+      cbzHost,
       ocrUrl,
       coverUrl,
       expectedSize,
@@ -2366,7 +2523,14 @@
       return;
     }
 
-    const { seriesName, volumeName, cbzUrl, ocrUrl } = pendingRemoteImport;
+    const { seriesName, volumeName, cbzUrl, cbzHost, ocrUrl } = pendingRemoteImport;
+    const hostLabel = cbzHost || (() => {
+      try {
+        return new URL(cbzUrl).hostname;
+      } catch (e) {
+        return 'servidor externo';
+      }
+    })();
 
     const btnConfirm = document.getElementById('btn-confirm-remote-import');
     const btnCancel = document.getElementById('btn-cancel-remote-import');
@@ -2381,15 +2545,27 @@
     const pillStatus = document.getElementById('docked-pill-status');
     const pillIcon = document.getElementById('docked-pill-icon');
 
-    if (actionsRow) actionsRow.style.display = 'none';
+    if (activeRemoteDownloadController) {
+      activeRemoteDownloadController.abort();
+    }
+    const downloadController = new AbortController();
+    activeRemoteDownloadController = downloadController;
+
+    if (actionsRow) actionsRow.style.display = 'flex';
+    if (btnConfirm) btnConfirm.disabled = true;
+    if (btnCancel) btnCancel.style.display = 'inline-block';
     if (progressWrap) progressWrap.style.display = 'block';
 
     if (pillWrap) pillWrap.classList.add('is-downloading');
     if (pillIcon) pillIcon.textContent = '📥';
     if (pillStatus) pillStatus.textContent = '0%';
 
+    showDownloadToastWithCancel(hostLabel, () => {
+      downloadController.abort();
+    });
+
     try {
-      if (statusText) statusText.textContent = 'Conectando con Mokuro y descargando archivo CBZ...';
+      if (statusText) statusText.textContent = `Descargando desde ${hostLabel}...`;
 
       // 1. Descargar archivo CBZ con streaming de progreso
       const cbzBlob = await downloadRemoteFileWithProgress(cbzUrl, (loaded, total) => {
@@ -2407,7 +2583,7 @@
         if (progressBar) progressBar.style.width = `${pct}%`;
         if (statsText) statsText.textContent = text;
         if (pillStatus) pillStatus.textContent = `${pct}%`;
-      });
+      }, downloadController.signal);
 
       // 2. Si hay archivo .mokuro externo especificado, descargarlo
       let mokuroJson = null;
@@ -2415,11 +2591,12 @@
         if (statusText) statusText.textContent = 'Obteniendo capa de texto interactivo OCR (.mokuro)...';
         if (pillStatus) pillStatus.textContent = 'OCR...';
         try {
-          const ocrRes = await fetchWithFallback(ocrUrl);
+          const ocrRes = await fetchWithFallback(ocrUrl, { signal: downloadController.signal });
           if (ocrRes.ok) {
             mokuroJson = await ocrRes.json();
           }
         } catch (errOcr) {
+          if (errOcr && errOcr.name === 'AbortError') throw errOcr;
           console.warn('[ToriiManga] No se pudo obtener el .mokuro remoto externo:', errOcr);
         }
       }
@@ -2441,6 +2618,11 @@
       importedMangaRecordId = savedRecord ? savedRecord.id : null;
 
       // 4. Finalizado con éxito
+      removeDownloadToast();
+      if (activeRemoteDownloadController === downloadController) {
+        activeRemoteDownloadController = null;
+      }
+
       if (progressBar) progressBar.style.width = '100%';
       if (statsText) statsText.textContent = '100%';
       if (statusText) statusText.textContent = '¡Importado con éxito!';
@@ -2466,11 +2648,35 @@
       }
 
     } catch (err) {
+      removeDownloadToast();
+      if (activeRemoteDownloadController === downloadController) {
+        activeRemoteDownloadController = null;
+      }
+
+      if (err && err.name === 'AbortError') {
+        if (statusText) statusText.textContent = 'Descarga cancelada.';
+        if (progressBar) progressBar.style.width = '0%';
+        if (statsText) statsText.textContent = '0%';
+        if (pillWrap) pillWrap.classList.remove('is-downloading');
+        if (pillIcon) pillIcon.textContent = '❌';
+        if (pillStatus) pillStatus.textContent = 'Cancelado';
+        if (btnConfirm) btnConfirm.disabled = false;
+        if (btnCancel) btnCancel.style.display = 'inline-block';
+        if (typeof mostrarToast === 'function') {
+          mostrarToast('Descarga cancelada.');
+        }
+        return;
+      }
+
       console.error('[ToriiManga] Error durante la importación remota:', err);
       if (statusText) statusText.textContent = 'Error: ' + err.message;
       if (pillWrap) pillWrap.classList.remove('is-downloading');
       if (pillIcon) pillIcon.textContent = '⚠️';
       if (pillStatus) pillStatus.textContent = 'Error';
+
+      if (typeof mostrarToast === 'function') {
+        mostrarToast(`⚠️ ${err.message}`);
+      }
 
       let errorMsg = 'Ocurrió un error al importar el manga: ' + err.message;
       if (window.location.protocol === 'file:') {
@@ -2494,6 +2700,11 @@
     const btnOpenReader = document.getElementById('btn-open-imported-reader');
 
     const closeModalAndCleanUrl = () => {
+      if (activeRemoteDownloadController) {
+        activeRemoteDownloadController.abort();
+        activeRemoteDownloadController = null;
+      }
+      removeDownloadToast();
       if (modalRemote) modalRemote.classList.remove('active', 'is-minimized');
       if (window.history && window.history.replaceState) {
         const cleanUrl = window.location.protocol + '//' + window.location.host + window.location.pathname;
