@@ -29,6 +29,7 @@ function initVideoPlayerModule() {
   if (typeof Plyr !== "undefined") {
     try {
       toriiPlayer = new Plyr(video, {
+        iconUrl: (window.TORII_BASE_PATH || "") + "css/vendor/plyr.svg",
         controls: [
           'play-large',
           'play',
@@ -375,7 +376,7 @@ function initVideoPlayerModule() {
       try {
         await new Promise((resolve, reject) => {
           const script = document.createElement("script");
-          script.src = "https://cdn.jsdelivr.net/npm/kuromoji@0.1.2/build/kuromoji.js";
+          script.src = (window.TORII_BASE_PATH || "") + "js/vendor/kuromoji.js";
           script.onload = () => resolve();
           script.onerror = () => reject(new Error("No se pudo cargar el script de Kuromoji"));
           document.head.appendChild(script);
