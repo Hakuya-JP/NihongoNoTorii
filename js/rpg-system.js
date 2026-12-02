@@ -1071,39 +1071,39 @@ function renderHeaderRPG_HUD() {
     </div>
   `;
 
-  hudBar.querySelector("#torii-user-pill-btn")?.addEventListener("click", toggleToriiProfilePopout);
-  hudBar.querySelector("#btn-toggle-rpg-sound")?.addEventListener("click", reproducirOPausarBGM);
-  hudBar.querySelector("#btn-open-bgm-popout")?.addEventListener("click", toggleToriiBgmPopout);
-  hudBar.querySelector("#btn-hud-quests-toggle")?.addEventListener("click", toggleDailyQuestsPanel);
-  hudBar.querySelector("#torii-yt-tab-quests")?.addEventListener("click", toggleDailyQuestsPanel);
-  hudBar.querySelector("#torii-yt-tab-bgm")?.addEventListener("click", toggleToriiBgmPopout);
-  hudBar.querySelector("#torii-yt-tab-profile")?.addEventListener("click", toggleToriiProfilePopout);
+  hud.querySelector("#torii-user-pill-btn")?.addEventListener("click", toggleToriiProfilePopout);
+  hud.querySelector("#btn-toggle-rpg-sound")?.addEventListener("click", reproducirOPausarBGM);
+  hud.querySelector("#btn-open-bgm-popout")?.addEventListener("click", toggleToriiBgmPopout);
+  hud.querySelector("#btn-hud-quests-toggle")?.addEventListener("click", toggleDailyQuestsPanel);
+  hud.querySelector("#torii-yt-tab-quests")?.addEventListener("click", toggleDailyQuestsPanel);
+  hud.querySelector("#torii-yt-tab-bgm")?.addEventListener("click", toggleToriiBgmPopout);
+  hud.querySelector("#torii-yt-tab-profile")?.addEventListener("click", toggleToriiProfilePopout);
 
-  const bgmPopoutEl = hudBar.querySelector("#torii-bgm-popout");
+  const bgmPopoutEl = hud.querySelector("#torii-bgm-popout");
   bgmPopoutEl?.addEventListener("click", (e) => e.stopPropagation());
-  hudBar.querySelector("#btn-close-bgm-popout")?.addEventListener("click", toggleToriiBgmPopout);
-  hudBar.querySelector("#btn-bgm-prev")?.addEventListener("click", anteriorCancionBGM);
-  hudBar.querySelector("#btn-bgm-play")?.addEventListener("click", reproducirOPausarBGM);
-  hudBar.querySelector("#btn-bgm-next")?.addEventListener("click", () => siguienteCancionBGM(true));
-  hudBar.querySelector(".torii-volume-row")?.addEventListener("click", (e) => e.stopPropagation());
-  const volSlider = hudBar.querySelector("#rpg-volume-slider");
+  hud.querySelector("#btn-close-bgm-popout")?.addEventListener("click", toggleToriiBgmPopout);
+  hud.querySelector("#btn-bgm-prev")?.addEventListener("click", anteriorCancionBGM);
+  hud.querySelector("#btn-bgm-play")?.addEventListener("click", reproducirOPausarBGM);
+  hud.querySelector("#btn-bgm-next")?.addEventListener("click", () => siguienteCancionBGM(true));
+  hud.querySelector(".torii-volume-row")?.addEventListener("click", (e) => e.stopPropagation());
+  const volSlider = hud.querySelector("#rpg-volume-slider");
   if (volSlider) {
     volSlider.addEventListener("input", () => cambiarVolumenBGM(volSlider.value));
     volSlider.addEventListener("click", (e) => e.stopPropagation());
   }
-  const fileInputBgm = hudBar.querySelector("#torii-bgm-file-input");
-  hudBar.querySelector("#btn-bgm-add-song")?.addEventListener("click", () => fileInputBgm?.click());
+  const fileInputBgm = hud.querySelector("#torii-bgm-file-input");
+  hud.querySelector("#btn-bgm-add-song")?.addEventListener("click", () => fileInputBgm?.click());
   fileInputBgm?.addEventListener("change", agregarCancionPersonalizada);
-  hudBar.querySelectorAll(".torii-playlist-item").forEach(item => {
+  hud.querySelectorAll(".torii-playlist-item").forEach(item => {
     item.addEventListener("click", () => cambiarCancionPorIndice(Number(item.dataset.songIdx)));
   });
-  hudBar.querySelectorAll(".torii-del-song-btn").forEach(btn => {
+  hud.querySelectorAll(".torii-del-song-btn").forEach(btn => {
     btn.addEventListener("click", (e) => eliminarCancionPersonalizada(e, btn.dataset.songId));
   });
 
-  hudBar.querySelector("#torii-profile-popout")?.addEventListener("click", (e) => e.stopPropagation());
-  hudBar.querySelector("#btn-close-profile-popout")?.addEventListener("click", toggleToriiProfilePopout);
-  hudBar.querySelector("#btn-hud-edit-profile")?.addEventListener("click", abrirModalEditarDesdePopout);
+  hud.querySelector("#torii-profile-popout")?.addEventListener("click", (e) => e.stopPropagation());
+  hud.querySelector("#btn-close-profile-popout")?.addEventListener("click", toggleToriiProfilePopout);
+  hud.querySelector("#btn-hud-edit-profile")?.addEventListener("click", abrirModalEditarDesdePopout);
 }
 
 // Controladores globales de Popouts Torii
