@@ -30,6 +30,7 @@ function initVideoPlayerModule() {
     try {
       toriiPlayer = new Plyr(video, {
         iconUrl: (window.TORII_BASE_PATH || "") + "css/vendor/plyr.svg",
+        blankVideo: (window.TORII_BASE_PATH || "") + "js/vendor/blank.mp4",
         controls: [
           'play-large',
           'play',
