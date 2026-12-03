@@ -6,7 +6,8 @@
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
-    "optimize:images": "node scripts/optimizar-imagenes.mjs"
+    "optimize:images": "node scripts/optimizar-imagenes.mjs",
+    "optimize:audio": "node scripts/comprimir-audio.mjs"
   },
   "devDependencies": {
     "sharp": "^0.33.5"

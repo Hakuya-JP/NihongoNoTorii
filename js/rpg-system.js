@@ -160,6 +160,7 @@ async function initBgmPlayer() {
 
   if (!bgmAudioObject) {
     bgmAudioObject = new Audio();
+    bgmAudioObject.preload = "none";
     bgmAudioObject.volume = (typeof userProfile !== "undefined" && userProfile.musicVolume !== undefined) ? userProfile.musicVolume : 0.35;
 
     // Listeners de actualización de estado para sincronizar la UI del HUD de forma fluida
@@ -206,9 +207,7 @@ async function initBgmPlayer() {
     });
   }
 
-  cargarCancionActualBGM();
-
-  // Restaurar tiempo exacto de reproducción entre páginas (continuidad fluida)
+  // No asignar src ni descargar MP3 al cargar la página salvo si ya estaba sonando en esta sesión
   const savedTime = parseFloat(sessionStorage.getItem("bgm_time"));
   const savedTimestamp = parseInt(sessionStorage.getItem("bgm_timestamp"), 10);
   const wasPlaying = sessionStorage.getItem("bgm_is_playing") === "true";
@@ -242,6 +241,7 @@ async function initBgmPlayer() {
   const shouldPlay = typeof userProfile !== "undefined" && userProfile.musicEnabled !== false && (userProfile.musicVolume === undefined || userProfile.musicVolume > 0);
 
   if (shouldPlay && (userHasInteracted || wasPlaying)) {
+    cargarCancionActualBGM();
     bgmAudioObject.play().then(() => {
       applySeekTime();
       actualizarEstadoVisualBGM();
@@ -254,7 +254,8 @@ async function initBgmPlayer() {
 
   const registrarInteraccionGlobal = () => {
     sessionStorage.setItem("user_has_interacted", "true");
-    if (typeof userProfile !== "undefined" && userProfile.musicEnabled !== false && bgmAudioObject && bgmAudioObject.paused && (userProfile.musicVolume === undefined || userProfile.musicVolume > 0)) {
+    if (wasPlaying && typeof userProfile !== "undefined" && userProfile.musicEnabled !== false && bgmAudioObject && bgmAudioObject.paused && (userProfile.musicVolume === undefined || userProfile.musicVolume > 0)) {
+      cargarCancionActualBGM();
       bgmAudioObject.play().then(() => {
         applySeekTime();
         actualizarEstadoVisualBGM();
@@ -398,9 +399,9 @@ function cargarCancionActualBGM(forzarIndex = null) {
 function reproducirOPausarBGM(event) {
   if (event) event.stopPropagation();
   if (!bgmAudioObject) initBgmPlayer();
-  cargarCancionActualBGM();
 
   if (bgmAudioObject.paused) {
+    cargarCancionActualBGM();
     if (typeof userProfile !== "undefined") {
       userProfile.musicEnabled = true;
       userProfile.soundEnabled = true;
@@ -441,7 +442,7 @@ function cambiarVolumenBGM(nuevoVolumen) {
   if (!bgmAudioObject) initBgmPlayer();
   if (bgmAudioObject) {
     bgmAudioObject.volume = vol;
-    if (vol > 0 && bgmAudioObject.paused && (typeof userProfile === "undefined" || userProfile.musicEnabled !== false)) {
+    if (vol > 0 && bgmAudioObject.paused && bgmAudioObject.src && (typeof userProfile === "undefined" || userProfile.musicEnabled !== false)) {
       sessionStorage.setItem("user_has_interacted", "true");
       bgmAudioObject.play().then(() => {
         actualizarEstadoVisualBGM();
@@ -464,14 +465,17 @@ function siguienteCancionBGM(autoPlay = true) {
     userProfile.currentMusicIndex = idx;
     if (typeof guardarPerfil === "function") guardarPerfil();
   }
-  cargarCancionActualBGM(idx);
-  guardarEstadoPlaybackBGM();
-
+  const wasActive = bgmAudioObject && !bgmAudioObject.paused;
   if (autoPlay && (typeof userProfile === "undefined" || userProfile.musicEnabled !== false) && bgmAudioObject) {
+    cargarCancionActualBGM(idx);
+    guardarEstadoPlaybackBGM();
     bgmAudioObject.play().then(() => {
       actualizarEstadoVisualBGM();
     }).catch(e => console.log("Error BGM play"));
   } else {
+    if (wasActive) bgmAudioObject.pause();
+    if (bgmAudioObject && bgmAudioObject.src) bgmAudioObject.removeAttribute("src");
+    guardarEstadoPlaybackBGM();
     actualizarEstadoVisualBGM();
   }
   renderHeaderRPG_HUD();
@@ -488,14 +492,17 @@ function anteriorCancionBGM(autoPlay = true) {
     userProfile.currentMusicIndex = idx;
     if (typeof guardarPerfil === "function") guardarPerfil();
   }
-  cargarCancionActualBGM(idx);
-  guardarEstadoPlaybackBGM();
-
+  const wasActive = bgmAudioObject && !bgmAudioObject.paused;
   if (autoPlay && (typeof userProfile === "undefined" || userProfile.musicEnabled !== false) && bgmAudioObject) {
+    cargarCancionActualBGM(idx);
+    guardarEstadoPlaybackBGM();
     bgmAudioObject.play().then(() => {
       actualizarEstadoVisualBGM();
     }).catch(e => console.log("Error BGM play"));
   } else {
+    if (wasActive) bgmAudioObject.pause();
+    if (bgmAudioObject && bgmAudioObject.src) bgmAudioObject.removeAttribute("src");
+    guardarEstadoPlaybackBGM();
     actualizarEstadoVisualBGM();
   }
   renderHeaderRPG_HUD();
@@ -599,9 +606,12 @@ function eliminarCancionPersonalizada(event, id) {
     if (typeof guardarPerfil === "function") guardarPerfil();
   }
 
-  cargarCancionActualBGM();
-  if (bgmAudioObject && !bgmAudioObject.paused) {
+  const wasPlayingSong = bgmAudioObject && !bgmAudioObject.paused;
+  if (wasPlayingSong) {
+    cargarCancionActualBGM();
     bgmAudioObject.play().catch(e => {});
+  } else if (bgmAudioObject && bgmAudioObject.src) {
+    bgmAudioObject.removeAttribute("src");
   }
   renderHeaderRPG_HUD();
   if (typeof mostrarToast === "function") {
