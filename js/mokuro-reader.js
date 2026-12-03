@@ -3218,7 +3218,7 @@
     modal.innerHTML = `
       <div class="modal-content-manga modal-anki-manga" style="max-width: 540px; padding: 24px; border-radius: 20px;">
         <div class="modal-header-manga" style="margin-bottom: 16px;">
-          <h3 style="display: flex; align-items: center; gap: 8px;"><img src="image/anki-icon.png" alt="Anki" class="anki-btn-icon" style="width: 22px; height: 22px;" /> Minar a Anki</h3>
+          <h3 style="display: flex; align-items: center; gap: 8px;"><img src="image/anki-icon.webp" alt="Anki" class="anki-btn-icon" width="22" height="22" style="width: 22px; height: 22px;" /> Minar a Anki</h3>
           <button class="modal-close-btn-manga" id="btn-close-anki-creator">&times;</button>
         </div>
 
@@ -3303,7 +3303,7 @@
             Cancelar
           </button>
           <button type="button" id="btn-anki-confirm-save" class="btn-hero-lectura btn-hero-mokuro" style="padding: 9px 20px; font-size: 0.95rem; display: inline-flex; align-items: center; gap: 8px;">
-            <img src="image/anki-icon.png" alt="Anki" class="anki-btn-icon" style="width: 18px; height: 18px;" /> Crear Tarjeta en Anki
+            <img src="image/anki-icon.webp" alt="Anki" class="anki-btn-icon" width="18" height="18" style="width: 18px; height: 18px;" /> Crear Tarjeta en Anki
           </button>
         </div>
       </div>

@@ -466,7 +466,7 @@ const JLPT_DATA = {
     id: "n5-3-v27",
     pregunta: "27. はこに りんごが （ ） あります。",
     contexto: "",
-    imagenUrl: "image/JLPT/N5/27-n5.jpg",
+    imagenUrl: "image/JLPT/N5/27-n5.webp",
     opciones: [
       "1. よっつ",
       "2. いつつ",
@@ -480,7 +480,7 @@ const JLPT_DATA = {
     id: "n5-3-v28",
     pregunta: "28. めがねは つくえの （ ）に あります。",
     contexto: "",
-    imagenUrl: "image/JLPT/N5/28-n5.png",
+    imagenUrl: "image/JLPT/N5/28-n5.webp",
     opciones: [
       "1. そば",
       "2. よこ",
@@ -494,7 +494,7 @@ const JLPT_DATA = {
     id: "n5-4-v29",
     mondai: "もんだい 4",
     mondaiInstruccion:"____の ぶんと だいたい おなじ いみの ぶんがあります。1・2・3・4から いちばん いい ものを ひとつ えらんでください。",
-    mondaiImagen: "image/JLPT/N5/Mondai4re.png",
+    mondaiImagen: "image/JLPT/N5/Mondai4re.webp",
     pregunta: "29. <u>まいばん くにの かぞくに でんわします。</u>",
     contexto: "",
     opciones: [
@@ -777,7 +777,7 @@ const JLPT_DATA = {
     id: "n5-2-g17",
     mondai: "もんだい 2",
     mondaiInstruccion:"★ に 何を入れますか。1·2·3·4から いちばん いい ものを 一つ えらんで ください。",
-    mondaiImagen: "image/JLPT/N5/EjemploN5GM2.png",
+    mondaiImagen: "image/JLPT/N5/EjemploN5GM2.webp",
     pregunta: "（店で）\n田中「すみません。くだもの ＿ ＿ ★ ＿ か。」\n店の人「こちらです。」",
     contexto: "",
     opciones: [
@@ -845,7 +845,7 @@ const JLPT_DATA = {
     id: "n5-3-g22",
     mondai: "もんだい 3",
     mondaiInstruccion:"[ 22 ] から [ 26 ] に 何を 入れますか。ぶんしょうのいみを かんがえて、1 · 2 · 3 · 4 から いちばん いい ものを　一つ えらんで ください。",
-    mondaiImagen: "image/JLPT/N5/EjemploN5GM3.png",
+    mondaiImagen: "image/JLPT/N5/EjemploN5GM3.webp",
     pregunta: "",
     contexto: "",
     opciones: [

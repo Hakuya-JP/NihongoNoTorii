@@ -830,7 +830,8 @@ function renderHeaderRPG_HUD() {
   const userRacha = (typeof userProfile !== "undefined" ? (userProfile.rachaDias || 1) : 1);
   const userTarget = (typeof userProfile !== "undefined" ? (userProfile.nivelObjetivo || "JLPT N5") : "JLPT N5");
   const hudTheme = (typeof userProfile !== "undefined" && userProfile.hudTheme) ? userProfile.hudTheme : "torii-sunset";
-  const hudCustomBg = (typeof userProfile !== "undefined" && userProfile.hudCustomBg) ? userProfile.hudCustomBg : "";
+  const rawCustomBg = (typeof userProfile !== "undefined" && userProfile.hudCustomBg) ? userProfile.hudCustomBg : "";
+  const hudCustomBg = (typeof window.ToriiNormalizeLegacyImagePath === "function") ? window.ToriiNormalizeLegacyImagePath(rawCustomBg) : rawCustomBg;
 
   const isAvatarUrl = userAvatar.startsWith("http://") || userAvatar.startsWith("https://") || userAvatar.startsWith("data:image/");
   const perfilUrl = (window.TORII_BASE_PATH || "") + "perfil.html";
@@ -1458,7 +1459,8 @@ function renderDailyQuestsUI() {
   if (!container) return;
 
   const hudTheme = (typeof userProfile !== "undefined" && userProfile.hudTheme) ? userProfile.hudTheme : "torii-sunset";
-  const hudCustomBg = (typeof userProfile !== "undefined" && userProfile.hudCustomBg) ? userProfile.hudCustomBg : "";
+  const rawCustomBg = (typeof userProfile !== "undefined" && userProfile.hudCustomBg) ? userProfile.hudCustomBg : "";
+  const hudCustomBg = (typeof window.ToriiNormalizeLegacyImagePath === "function") ? window.ToriiNormalizeLegacyImagePath(rawCustomBg) : rawCustomBg;
   const isExpanded = container.classList.contains("expanded");
 
   if (!isPerfil) {

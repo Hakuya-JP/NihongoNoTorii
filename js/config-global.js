@@ -331,6 +331,34 @@ function toggleMenu() {
 }
 window.toggleMenu = toggleMenu;
 
+// Mapeo retrocompatible de rutas antiguas (.png/.jpg) guardadas en localStorage/perfil hacia .webp
+const LEGACY_IMAGE_WEBP_MAP = {
+  "image/Paisaje1.jpg": "image/Paisaje1.webp",
+  "image/anki-icon.png": "image/anki-icon.webp",
+  "image/logonnt.png": "image/logonnt.webp",
+  "image/n2.png": "image/n2.webp",
+  "image/nnthiragana.png": "image/nnthiragana.webp",
+  "image/nnthiragana2.png": "image/nnthiragana2.webp",
+  "image/olafondo.png": "image/olafondo.webp",
+  "image/olafondo2.png": "image/olafondo2.webp",
+  "image/plantillafondo.png": "image/plantillafondo.webp",
+  "image/plantillafondo3.png": "image/plantillafondo3.webp",
+  "image/JLPT/JLPTinicio.png": "image/JLPT/JLPTinicio.webp",
+  "image/JLPT/N5/27-n5.jpg": "image/JLPT/N5/27-n5.webp",
+  "image/JLPT/N5/28-n5.png": "image/JLPT/N5/28-n5.webp",
+  "image/JLPT/N5/EjemploN5GM2.png": "image/JLPT/N5/EjemploN5GM2.webp",
+  "image/JLPT/N5/EjemploN5GM3.png": "image/JLPT/N5/EjemploN5GM3.webp",
+  "image/JLPT/N5/Mondai4re.png": "image/JLPT/N5/Mondai4re.webp"
+};
+
+function normalizeLegacyImagePath(value) {
+  if (!value || typeof value !== "string") return value;
+  const trimmed = value.trim();
+  const clean = trimmed.replace(/^\/+/, "");
+  return LEGACY_IMAGE_WEBP_MAP[clean] || trimmed;
+}
+window.ToriiNormalizeLegacyImagePath = normalizeLegacyImagePath;
+
 // Cerrar menú móvil al hacer clic fuera
 document.addEventListener('click', function(e) {
   const menu = document.getElementById('menu');

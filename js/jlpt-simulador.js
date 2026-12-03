@@ -156,7 +156,7 @@ function renderNivelSelector() {
     { id: "N5", nombre: "JLPT N5", imagen: "image/n5.png", badge: "Principiante", desc: "Vocabulario básico, Hiragana, Katakana y Kanjis elementales." },
     { id: "N4", nombre: "JLPT N4", imagen: "image/n4.png", badge: "Elemental", desc: "Japonés básico cotidiano y estructuras gramaticales fundamentales." },
     { id: "N3", nombre: "JLPT N3", imagen: "image/n3.png", badge: "Intermedio", desc: "Puente hacia el nivel avanzado con lectura de textos cotidianos." },
-    { id: "N2", nombre: "JLPT N2", imagen: "image/n2.png", badge: "Avanzado", desc: "Comprensión fluida en situaciones de la vida diaria y negocios." },
+    { id: "N2", nombre: "JLPT N2", imagen: "image/n2.webp", badge: "Avanzado", desc: "Comprensión fluida en situaciones de la vida diaria y negocios." },
     { id: "N1", nombre: "JLPT N1", imagen: "image/n1.png", badge: "Maestría", desc: "Dominio fluido y comprensión en una amplia variedad de circunstancias." }
   ];
 

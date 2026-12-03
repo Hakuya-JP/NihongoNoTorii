@@ -19,10 +19,10 @@
   // Limpieza inicial proactiva de cualquier caché previa que contenga logotipos o placeholders
   try {
     const rawCache = localStorage.getItem(CACHE_KEY);
-    if (rawCache && (rawCache.includes('logonnt.png') || rawCache.includes('%3Csvg') || rawCache.includes('pgrad'))) {
+    if (rawCache && (rawCache.includes('logonnt.') || rawCache.includes('%3Csvg') || rawCache.includes('pgrad'))) {
       const parsed = JSON.parse(rawCache);
       if (Array.isArray(parsed)) {
-        const cleaned = parsed.map(m => (m && m.coverDataUrl && (m.coverDataUrl.includes('logonnt.png') || m.coverDataUrl.includes('%3Csvg') || m.coverDataUrl.includes('pgrad'))) ? { ...m, coverDataUrl: '' } : m);
+        const cleaned = parsed.map(m => (m && m.coverDataUrl && (m.coverDataUrl.includes('logonnt.') || m.coverDataUrl.includes('%3Csvg') || m.coverDataUrl.includes('pgrad'))) ? { ...m, coverDataUrl: '' } : m);
         localStorage.setItem(CACHE_KEY, JSON.stringify(cleaned));
       }
     }
@@ -32,7 +32,7 @@
   function extractMangaMetadata(m) {
     if (!m) return null;
     let cover = m.coverDataUrl || '';
-    if (cover.includes('logonnt.png') || cover.includes('%3Csvg') || cover.includes('pgrad')) cover = '';
+    if (cover.includes('logonnt.') || cover.includes('%3Csvg') || cover.includes('pgrad')) cover = '';
     return {
       id: m.id,
       title: m.title || '',
@@ -81,7 +81,7 @@
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed)) {
           return parsed.map(m => {
-            if (m && m.coverDataUrl && (m.coverDataUrl.includes('logonnt.png') || m.coverDataUrl.includes('%3Csvg') || m.coverDataUrl.includes('pgrad'))) {
+            if (m && m.coverDataUrl && (m.coverDataUrl.includes('logonnt.') || m.coverDataUrl.includes('%3Csvg') || m.coverDataUrl.includes('pgrad'))) {
               return { ...m, coverDataUrl: '' };
             }
             return m;
@@ -98,7 +98,7 @@
       // 1. Filtrar cualquier residuo de logonnt.png o SVG placeholders
       const cleanList = mangasMeta.map(m => {
         let url = m.coverDataUrl || '';
-        if (url.includes('logonnt.png') || url.includes('%3Csvg') || url.includes('pgrad')) url = '';
+        if (url.includes('logonnt.') || url.includes('%3Csvg') || url.includes('pgrad')) url = '';
         return { ...m, coverDataUrl: url };
       });
 
@@ -138,7 +138,7 @@
   async function updateCachedManga(meta) {
     if (!meta || !meta.id) return;
     let cleanMeta = { ...meta };
-    if (cleanMeta.coverDataUrl && (cleanMeta.coverDataUrl.includes('logonnt.png') || cleanMeta.coverDataUrl.includes('%3Csvg') || cleanMeta.coverDataUrl.includes('pgrad'))) {
+    if (cleanMeta.coverDataUrl && (cleanMeta.coverDataUrl.includes('logonnt.') || cleanMeta.coverDataUrl.includes('%3Csvg') || cleanMeta.coverDataUrl.includes('pgrad'))) {
       cleanMeta.coverDataUrl = '';
     }
     if (cleanMeta.coverDataUrl && cleanMeta.coverDataUrl.length > 35000) {
