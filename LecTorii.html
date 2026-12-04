@@ -131,8 +131,9 @@
     </div>
   </section>
 
-  <!-- Base de datos de mangas y renderizado instantáneo (0ms) -->
-  <script src="js/manga-db.js"></script>
+  <!-- Base path global, base de datos de mangas y renderizado instantáneo -->
+  <script defer src="js/base-path.js"></script>
+  <script defer src="js/manga-db.js"></script>
 
   <!-- Input oculto para subir archivo .mokuro a un manga existente -->
   <input type="file" id="input-attach-mokuro" accept=".mokuro,.json" style="display:none;" />
@@ -570,10 +571,18 @@
 </div>
 
 <!-- SCRIPTS PRINCIPALES -->
-<script src="js/jszip.min.js"></script>
-<script src="js/panzoom.min.js"></script>
-<script src="scripts.js"></script>
-<script src="js/mokuro-reader.js"></script>
-<script src="js/lectorii-guia.js"></script>
+<script defer src="js/jszip.min.js"></script>
+<script defer src="js/panzoom.min.js"></script>
+<script defer src="js/config-global.js"></script>
+<script defer src="js/toriitv-player.js"></script>
+<script defer src="js/toriitv-sub-editor.js"></script>
+<script defer src="js/anki-connect.js"></script>
+<script defer src="js/tarjetas-minadas.js"></script>
+<script defer src="js/rpg-system.js"></script>
+<script defer src="js/perfil-usuario.js"></script>
+<script defer src="js/certificados-jlpt.js"></script>
+<script defer src="js/kana-interactivo.js"></script>
+<script defer src="js/mokuro-reader.js"></script>
+<script defer src="js/lectorii-guia.js"></script>
 </body>
 </html>

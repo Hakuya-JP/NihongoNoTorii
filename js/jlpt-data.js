@@ -937,7 +937,7 @@ const JLPT_DATA = {
               id: "n5-1-c2",
               instruccion: "イラストを みて 質問に こたえて ください。(Mira la imagen de apoyo y responde a la pregunta)",
               pregunta: "男の人と 女の人が えを ⾒ています。男の人が えらんだ マークは どれですか。",
-              imagenUrl: "image/27-n5.jpg",
+              imagenUrl: "image/JLPT/N5/27-n5.webp",
               opciones: [
                 "1. Nihongo no Torii (Torii Rojo)",
                 "2. Fuji-san (Monte Fuji)",

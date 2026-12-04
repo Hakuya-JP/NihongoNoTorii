@@ -11,3 +11,11 @@ tools/mokuro/.venv/
 tools/mokuro/venv/
 mokuro-master/.venv/
 mokuro-master/venv/
+
+# Carpetas y archivos locales del sistema / documentación interna
+_originales/
+desktop.ini
+Thumbs.db
+.DS_Store
+LICENCIAS-PENDIENTES.md
+CLAUDE.md

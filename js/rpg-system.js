@@ -833,10 +833,14 @@ function renderHeaderRPG_HUD() {
   const soundActive = typeof userProfile !== "undefined" && userProfile.musicEnabled !== false && userProfile.soundEnabled !== false;
   const isMuted = !soundActive || !isPlaying || currentVolume === 0;
 
-  const userName = (typeof userProfile !== "undefined" && userProfile.nombre) ? userProfile.nombre : "Aprendiz Torii";
-  const userTag = (typeof userProfile !== "undefined" && userProfile.tag) ? userProfile.tag : "hakuya_mitsumine";
+  const escHtml = (window.ToriiSafe && typeof window.ToriiSafe.escapeHtml === "function")
+    ? window.ToriiSafe.escapeHtml
+    : (s) => String(s ?? "").replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+
+  const userName = escHtml((typeof userProfile !== "undefined" && userProfile.nombre) ? userProfile.nombre : "Aprendiz Torii");
+  const userTag = escHtml((typeof userProfile !== "undefined" && userProfile.tag) ? userProfile.tag : "hakuya_mitsumine");
   const userAvatar = (typeof userProfile !== "undefined" && userProfile.avatar) ? userProfile.avatar : "⛩️";
-  const userLema = (typeof userProfile !== "undefined" && userProfile.lema) ? userProfile.lema : "明日のことは、明日にならないとわからない。わからないからこそ、生きている意味があるのかもしれない 🍥";
+  const userLema = escHtml((typeof userProfile !== "undefined" && userProfile.lema) ? userProfile.lema : "明日のことは、明日にならないとわからない。わからないからこそ、生きている意味があるのかもしれない 🍥");
   const userRacha = (typeof userProfile !== "undefined" ? (userProfile.rachaDias || 1) : 1);
   const userTarget = (typeof userProfile !== "undefined" ? (userProfile.nivelObjetivo || "JLPT N5") : "JLPT N5");
   const hudTheme = (typeof userProfile !== "undefined" && userProfile.hudTheme) ? userProfile.hudTheme : "torii-sunset";
@@ -1168,27 +1172,6 @@ function abrirModalTemasDesdePopout() {
   }
 }
 window.abrirModalTemasDesdePopout = abrirModalTemasDesdePopout;
-
-function anteriorCancionBGM() {
-  sessionStorage.setItem("bgm_time", 0);
-  let idx = ((typeof userProfile !== "undefined" ? userProfile.currentMusicIndex : 0) || 0) - 1;
-  if (idx < 0) idx = BGM_PLAYLIST.length - 1;
-  
-  if (typeof userProfile !== "undefined") {
-    userProfile.currentMusicIndex = idx;
-    if (typeof guardarPerfil === "function") guardarPerfil();
-  }
-  cargarCancionActualBGM();
-
-  if (bgmAudioObject) {
-    bgmAudioObject.play().then(() => {
-      actualizarEstadoVisualBGM();
-    }).catch(e => console.log("Error BGM play"));
-  } else {
-    actualizarEstadoVisualBGM();
-  }
-  if (typeof mostrarToast === "function") mostrarToast(`🎵 Sonando: ${BGM_PLAYLIST[idx].title}`);
-}
 
 function cambiarTemaHUD(nuevoTema) {
   if (typeof userProfile !== "undefined") {
