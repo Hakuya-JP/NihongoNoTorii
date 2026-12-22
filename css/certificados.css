@@ -12,6 +12,7 @@
   max-width: 820px;
   width: 96vw;
   max-height: 96vh;
+  max-height: 96dvh;
   overflow-y: auto;
   position: relative;
   border: none;

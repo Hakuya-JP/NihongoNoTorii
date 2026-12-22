@@ -602,6 +602,7 @@ body.dark-mode .option-chip.selected {
   left: 0;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   background: rgba(0, 0, 0, 0.85);
   z-index: 999999;
   justify-content: center;
@@ -624,6 +625,7 @@ body.dark-mode .option-chip.selected {
   position: relative;
   max-width: 92vw;
   max-height: 90vh;
+  max-height: 90dvh;
   display: flex;
   justify-content: center;
   align-items: center;
@@ -632,6 +634,7 @@ body.dark-mode .option-chip.selected {
 .jlpt-image-modal-content img {
   max-width: 100%;
   max-height: 85vh;
+  max-height: 85dvh;
   border-radius: 12px;
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
   border: 3px solid #ffffff;
@@ -1116,6 +1119,7 @@ body.dark-mode .exam-section-badge {
   left: 0;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   background: rgba(10, 25, 38, 0.75);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
@@ -1134,6 +1138,7 @@ body.dark-mode .exam-section-badge {
   width: 100%;
   max-width: 620px;
   max-height: 90vh;
+  max-height: 90dvh;
   overflow-y: auto;
   box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
   padding: 28px;

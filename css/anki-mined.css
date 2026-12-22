@@ -272,6 +272,7 @@ body.dark-mode .btn-clear-mined:hover {
   width: 95%;
   max-width: 1040px;
   max-height: 86vh;
+  max-height: 86dvh;
   background: var(--blanco2, #ffffff);
   color: var(--texto-principal, #1a1a1a);
   border-radius: 20px;
@@ -510,6 +511,7 @@ body.dark-mode .mined-card-item {
   .mined-modal-card {
     width: 96%;
     max-height: 92vh;
+    max-height: 92dvh;
     border-radius: 14px;
   }
 

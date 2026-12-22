@@ -137,6 +137,7 @@ body.dark-mode[data-theme="torii-sunset"] {
 html {
   background-color: var(--gris-suave, #f3f3f3);
   min-height: 100vh;
+  min-height: 100dvh;
   margin: 0;
   padding: 0;
 }
@@ -147,6 +148,7 @@ html.dark-mode {
 
 body {
   min-height: 100vh;
+  min-height: 100dvh;
   margin: 0;
   padding: 0;
   display: flex;
@@ -178,6 +180,7 @@ body.dark-mode {
   left: 0;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   background-color: var(--gris-suave, #f3f3f3);
   z-index: 999999;
   pointer-events: none;
@@ -843,6 +846,7 @@ body:not(.dark-mode) .torii-footer-btn {
   left: 0;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   background: rgba(0, 0, 0, 0.65);
   backdrop-filter: blur(5px);
   z-index: 100080;
@@ -859,6 +863,9 @@ body:not(.dark-mode) .torii-footer-btn {
 .torii-terms-modal-card {
   width: 100%;
   max-width: 520px;
+  max-height: 90vh;
+  max-height: 90dvh;
+  overflow-y: auto;
   background: var(--card-bg, #ffffff);
   border-radius: 18px;
   padding: 22px 24px;

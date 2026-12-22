@@ -223,8 +223,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Enlazar menú hamburguesa y botón de modo oscuro sin atributos inline
   document.querySelectorAll('.hamburger').forEach(btn => {
+    btn.setAttribute('aria-controls', 'menu');
+    btn.setAttribute('aria-expanded', 'false');
     btn.addEventListener('click', toggleMenu);
   });
+  initHeaderHeightObserver();
+  initMobileMenuBehavior();
   const darkToggleBtn = document.getElementById('dark-mode-toggle');
   if (darkToggleBtn) {
     darkToggleBtn.addEventListener('click', () => toggleDarkMode());
@@ -322,14 +326,108 @@ function toggleV(id, botonPresionado = null) {
 }
 window.toggleV = toggleV;
 
+function syncHamburgerAria(isOpen) {
+  document.querySelectorAll(".hamburger").forEach(btn => {
+    btn.setAttribute("aria-controls", "menu");
+    btn.setAttribute("aria-expanded", isOpen ? "true" : "false");
+  });
+}
+
+function closeMenu() {
+  const menu = document.getElementById("menu");
+  if (menu) {
+    menu.classList.remove("menu-open");
+    menu.classList.remove("active");
+  }
+  syncHamburgerAria(false);
+}
+
 function toggleMenu() {
   const menu = document.getElementById("menu");
   if (menu) {
-    menu.classList.toggle("menu-open");
-    menu.classList.toggle("active");
+    const isOpen = menu.classList.toggle("menu-open");
+    menu.classList.toggle("active", isOpen);
+    syncHamburgerAria(isOpen);
   }
 }
 window.toggleMenu = toggleMenu;
+
+function initHeaderHeightObserver() {
+  const header = document.querySelector(".main-header");
+  if (!header) return;
+
+  const root = document.documentElement;
+  let lastUpdate = 0;
+  let timerId = null;
+
+  const updateHeaderHeight = () => {
+    const height = Math.round(header.getBoundingClientRect().height);
+    if (height > 0) {
+      root.style.setProperty("--header-h", `${height}px`);
+    }
+  };
+
+  const throttledUpdate = () => {
+    const now = Date.now();
+    const remaining = 100 - (now - lastUpdate);
+    if (remaining <= 0) {
+      if (timerId) {
+        clearTimeout(timerId);
+        timerId = null;
+      }
+      lastUpdate = now;
+      updateHeaderHeight();
+    } else if (!timerId) {
+      timerId = setTimeout(() => {
+        timerId = null;
+        lastUpdate = Date.now();
+        updateHeaderHeight();
+      }, remaining);
+    }
+  };
+
+  updateHeaderHeight();
+
+  if (typeof ResizeObserver === "function") {
+    const ro = new ResizeObserver(throttledUpdate);
+    ro.observe(header);
+  }
+  window.addEventListener("resize", throttledUpdate, { passive: true });
+  window.addEventListener("orientationchange", throttledUpdate, { passive: true });
+}
+
+function initMobileMenuBehavior() {
+  const menu = document.getElementById("menu");
+  if (menu) {
+    menu.addEventListener("click", (e) => {
+      if (e.target.closest("a")) {
+        closeMenu();
+      }
+    });
+  }
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      closeMenu();
+    }
+  });
+
+  if (typeof window.matchMedia === "function") {
+    const mobileNavQuery = window.matchMedia("(max-width: 900px), (pointer: coarse) and (max-height: 500px)");
+    const handleModeChange = (e) => {
+      if (!e.matches) {
+        closeMenu();
+      }
+    };
+    if (typeof mobileNavQuery.addEventListener === "function") {
+      mobileNavQuery.addEventListener("change", handleModeChange);
+    } else if (typeof mobileNavQuery.addListener === "function") {
+      mobileNavQuery.addListener(handleModeChange);
+    }
+  }
+
+  window.addEventListener("orientationchange", closeMenu, { passive: true });
+}
 
 // Mapeo retrocompatible de rutas antiguas (.png/.jpg) guardadas en localStorage/perfil hacia .webp
 const LEGACY_IMAGE_WEBP_MAP = {
@@ -365,8 +463,7 @@ document.addEventListener('click', function(e) {
   const botonHamburguesa = document.querySelector('.hamburger');
   if (menu && menu.classList.contains('menu-open')) {
     if (!menu.contains(e.target) && (!botonHamburguesa || !botonHamburguesa.contains(e.target))) {
-      menu.classList.remove('menu-open');
-      menu.classList.remove('active');
+      closeMenu();
     }
   }
 });
@@ -374,8 +471,7 @@ document.addEventListener('click', function(e) {
 window.addEventListener('popstate', function() {
   const menu = document.getElementById('menu');
   if (menu && menu.classList.contains('menu-open')) {
-    menu.classList.remove('menu-open');
-    menu.classList.remove('active');
+    closeMenu();
   }
 });
 
