@@ -16,7 +16,17 @@ const publicDirectories = [
   "KANA",
   "manga",
 ];
-const publicExtensions = new Set([".css", ".html", ".ico", ".js"]);
+const publicExtensions = new Set([
+  ".css",
+  ".html",
+  ".ico",
+  ".js",
+  ".png",
+  ".svg",
+  ".txt",
+  ".webmanifest",
+  ".xml",
+]);
 const ignoredAssetNames = new Set([".ds_store", "desktop.ini", "thumbs.db"]);
 const excludedJsMinification = new Set(["jszip.min.js", "panzoom.min.js"]);
 
