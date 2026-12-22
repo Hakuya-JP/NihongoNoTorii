@@ -1550,6 +1550,9 @@ html.dark-mode .page-nav-control {
   box-shadow: 0 16px 36px -4px rgba(0, 0, 0, 0.28), 0 0 0 1px color-mix(in srgb, var(--accent, #13a2ce) 25%, transparent);
   padding: 8px;
   width: 310px;
+  max-height: calc(100vh - 70px);
+  max-height: calc(100dvh - 70px);
+  overflow-y: auto;
   z-index: 100060;
   pointer-events: none;
   transition: opacity 0.22s cubic-bezier(0.16, 1, 0.3, 1), transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.22s;
@@ -1885,6 +1888,10 @@ html.dark-mode .mokuro-dropdown-menu select {
   touch-action: pan-x pan-y pinch-zoom;
 }
 
+#mokuro-stage.panzoom-active:not(.cascade-mode) {
+  touch-action: none;
+}
+
 /* Cursor interactivo de mano cuando hay zoom activo para arrastre fluido */
 #mokuro-stage.is-zoomed {
   cursor: grab;
@@ -1935,10 +1942,12 @@ html.dark-mode .mokuro-dropdown-menu select {
   -webkit-overflow-scrolling: touch;
   scroll-behavior: auto !important;
   cursor: default !important;
+  touch-action: pan-y;
 }
 
 #mokuro-stage.cascade-mode.is-zoomed {
   cursor: grab !important;
+  touch-action: pan-x pan-y;
 }
 
 #mokuro-stage.cascade-mode.is-zoomed:active,
@@ -2600,6 +2609,9 @@ html.dark-mode .nav-edge-zone:hover {
   box-shadow: 0 12px 35px rgba(0, 0, 0, 0.35);
   padding: 14px 11px;
   max-width: 375px;
+  max-height: calc(100vh - 24px);
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
   display: none;
   animation: popIn 0.18s ease-out;
 }
@@ -3190,6 +3202,7 @@ html.dark-mode .btn-quick-action.btn-mine-anki:hover {
     width: min(320px, 94vw) !important;
     right: -8px !important;
     max-height: 80vh !important;
+    max-height: 80dvh !important;
     overflow-y: auto !important;
   }
 
@@ -3307,8 +3320,8 @@ html.dark-mode .btn-quick-action.btn-mine-anki:hover {
   }
 }
 
-/* Optimización para pantallas táctiles (sin artefactos de hover pegado) */
-@media (hover: none) {
+/* Optimización para pantallas táctiles (sin artefactos de hover pegado ni blur/animaciones costosas) */
+@media (hover: none), (pointer: coarse) {
   .manga-card:hover {
     transform: none !important;
   }
@@ -3320,6 +3333,89 @@ html.dark-mode .btn-quick-action.btn-mine-anki:hover {
   }
   .btn-hero-lectura:hover {
     transform: none !important;
+  }
+
+  /* Desactivar animación infinita de sombra en táctiles manteniendo el estado final */
+  .manga-btn-read.btn-completed-glow,
+  html.dark-mode .manga-btn-read.btn-completed-glow {
+    animation: none !important;
+    box-shadow:
+      0 3px 8px rgba(46, 125, 50, 0.25),
+      0 2px 6px rgba(0, 0, 0, 0.2),
+      inset 0 1px 0 rgba(255, 255, 255, 0.15) !important;
+  }
+
+  /* Sustituir backdrop-filter por fondos sólidos/semitransparentes equivalentes en barras, paneles, scrubber y tooltip */
+  .mokuro-toolbar,
+  .toolbar-btn,
+  .mokuro-dropdown-menu,
+  .scrubber-inner,
+  .scrubber-btn,
+  .slider-tooltip,
+  .torii-quick-popup,
+  .btn-quick-action,
+  .modal-overlay-manga,
+  .next-volume-overlay,
+  .snipping-toolbar,
+  .manga-btn-read,
+  .btn-delete-manga,
+  .btn-hero-lectura,
+  .manga-badge,
+  .manga-progress-badge,
+  #btn-manga-connect-anki,
+  #btn-manga-save-anki,
+  #btn-export-mokuro {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  .toolbar-btn,
+  .btn-quick-action {
+    background: rgba(20, 100, 130, 0.14) !important;
+  }
+
+  .mokuro-dropdown-menu {
+    background: rgba(255, 255, 255, 0.96) !important;
+  }
+
+  html.dark-mode .mokuro-dropdown-menu,
+  body.dark-mode .mokuro-dropdown-menu {
+    background: rgba(26, 33, 46, 0.96) !important;
+  }
+
+  .scrubber-inner {
+    background: rgba(15, 20, 28, 0.94) !important;
+  }
+
+  .scrubber-btn {
+    background: rgba(30, 41, 59, 0.92) !important;
+  }
+
+  .slider-tooltip {
+    background: var(--accent, #e53935) !important;
+  }
+
+  .snipping-toolbar {
+    background: rgba(20, 24, 33, 0.96) !important;
+  }
+
+  .modal-overlay-manga {
+    background: rgba(0, 0, 0, 0.78) !important;
+  }
+
+  .next-volume-overlay {
+    background: rgba(0, 0, 0, 0.82) !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .manga-btn-read.btn-completed-glow,
+  html.dark-mode .manga-btn-read.btn-completed-glow {
+    animation: none !important;
+    box-shadow:
+      0 3px 8px rgba(46, 125, 50, 0.25),
+      0 2px 6px rgba(0, 0, 0, 0.2),
+      inset 0 1px 0 rgba(255, 255, 255, 0.15) !important;
   }
 }
 
@@ -3337,11 +3433,11 @@ html.dark-mode .btn-quick-action.btn-mine-anki:hover {
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
-  padding: 6px 12px !important;
+  padding: 10px 14px !important;
   border-radius: 9999px !important;
   font-size: 1.05rem !important;
-  min-width: 38px !important;
-  min-height: 38px !important;
+  min-width: 44px !important;
+  min-height: 44px !important;
   flex-shrink: 0 !important;
   touch-action: manipulation;
 }
@@ -3355,7 +3451,9 @@ html.dark-mode .btn-quick-action.btn-mine-anki:hover {
 
 #mokuro-reader-wrapper.is-mobile-ui #btn-exit-reader,
 #mokuro-reader-wrapper.is-mobile-ui #btn-toggle-cascade {
-  padding: 6px 14px !important;
+  min-width: 44px !important;
+  min-height: 44px !important;
+  padding: 10px 14px !important;
   border-radius: 9999px !important;
   touch-action: manipulation;
 }
@@ -3636,6 +3734,9 @@ html.dark-mode .progress-status-text {
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
   max-width: 560px;
   width: 90vw;
+  max-height: 90vh;
+  max-height: 90dvh;
+  overflow-y: auto;
   transform: translateY(20px);
   transition: transform 0.3s ease;
   border: 1px solid rgba(255,255,255,0.1);

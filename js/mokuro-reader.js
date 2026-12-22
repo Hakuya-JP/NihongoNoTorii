@@ -506,6 +506,7 @@
     stageWheelHandler = handleStageScroll;
     if (stage) {
       stage.addEventListener('wheel', stageWheelHandler, { passive: false });
+      stage.classList.toggle('panzoom-active', !mokuroState.isCascade);
     }
   }
 
@@ -744,7 +745,7 @@
         centerY = (t1.clientY + t2.clientY) / 2;
         initialScale = (mokuroState.isManualZoom && mokuroState.manualScale) ? mokuroState.manualScale : 1.0;
       }
-    }, { passive: false });
+    }, { passive: true });
 
     let _cascadePinchTicking = false;
     stage.addEventListener('touchmove', (e) => {
@@ -1508,6 +1509,7 @@
       if (stage) {
         stage.style.setProperty('scroll-behavior', 'auto', 'important');
         stage.classList.add('cascade-mode');
+        stage.classList.remove('panzoom-active');
       }
       container.classList.add('cascade-view');
 
@@ -1585,6 +1587,7 @@
     if (stage) {
       stage.style.setProperty('scroll-behavior', 'auto', 'important');
       stage.classList.remove('cascade-mode');
+      stage.classList.toggle('panzoom-active', !!pzInstance);
       stage.scrollTop = 0;
     }
     container.classList.remove('cascade-view', 'double-cascade');
@@ -3592,6 +3595,7 @@
       document.body.style.overflow = '';
       if (stage) {
         stage.classList.remove('cascade-mode');
+        stage.classList.remove('panzoom-active');
         stage.scrollTop = 0;
       }
       if (container) {
@@ -3889,19 +3893,146 @@
     document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
     document.addEventListener('mozfullscreenchange', handleFullscreenChange);
     document.addEventListener('MSFullscreenChange', handleFullscreenChange);
-    window.addEventListener('resize', () => {
+    let _mobileResizeTimer = null;
+    let _mobileAnchorTimer = null;
+    let _pendingMobileAnchor = null;
+    let _lastViewportW = window.innerWidth;
+    let _lastViewportH = window.innerHeight;
+    let _lastVVW = window.visualViewport ? window.visualViewport.width : window.innerWidth;
+    let _lastVVH = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+
+    function captureMobileReadingAnchor() {
+      if (!mokuroState.manga) return null;
+      if (!mokuroState.isCascade) {
+        return { isCascade: false, pageIdx: mokuroState.currentPageIdx };
+      }
+      const stage = document.getElementById('mokuro-stage');
+      const pageIdx = mokuroState.currentPageIdx;
+      const pageEl = document.getElementById(`mokuro-page-${pageIdx}`);
+      let relY = 0;
+      if (stage && pageEl) {
+        const stageRect = stage.getBoundingClientRect();
+        const pageRect = pageEl.getBoundingClientRect();
+        if (pageRect.height > 0) {
+          const anchorY = stageRect.top + stageRect.height / 2;
+          relY = Math.max(0, Math.min(1, (anchorY - pageRect.top) / pageRect.height));
+        }
+      }
+      return { isCascade: true, pageIdx, relY };
+    }
+
+    function restoreMobileReadingAnchor(anchor) {
+      if (!anchor || !mokuroState.manga) return;
+      if (!anchor.isCascade) {
+        mokuroState.currentPageIdx = anchor.pageIdx;
+        clampPan();
+        applyCurrentZoomMode();
+        return;
+      }
+      _isSwitchingReadingMode = true;
+      updateCascadeWindow(anchor.pageIdx);
+      applyCascadePageSizing(null, null, false);
+      const stage = document.getElementById('mokuro-stage');
+      const pageEl = document.getElementById(`mokuro-page-${anchor.pageIdx}`);
+      if (stage && pageEl) {
+        const stageRect = stage.getBoundingClientRect();
+        const pageRect = pageEl.getBoundingClientRect();
+        const targetY = pageRect.top + (anchor.relY || 0) * pageRect.height;
+        const stageCenterY = stageRect.top + stageRect.height / 2;
+        stage.scrollTop += (targetY - stageCenterY);
+      }
+      mokuroState.currentPageIdx = anchor.pageIdx;
+      requestAnimationFrame(() => {
+        _isSwitchingReadingMode = false;
+      });
+    }
+
+    function performMobileResizeRecalc() {
       updateFullscreenToolbarBtn();
       const wrapper = document.getElementById('mokuro-reader-wrapper');
       if (wrapper && wrapper.classList.contains('active')) {
         wrapper.classList.toggle('is-mobile-ui', getActiveProfile() === 'mobile');
-        if (mokuroState.isCascade) {
+        const anchor = _pendingMobileAnchor || captureMobileReadingAnchor();
+        _pendingMobileAnchor = null;
+        if (anchor) {
+          restoreMobileReadingAnchor(anchor);
+        } else if (mokuroState.isCascade) {
           applyCascadePageSizing();
         } else {
           clampPan();
           applyCurrentZoomMode();
         }
+      } else {
+        _pendingMobileAnchor = null;
       }
+    }
+
+    function scheduleMobileResizeRecalc() {
+      if (!_pendingMobileAnchor) {
+        _pendingMobileAnchor = captureMobileReadingAnchor();
+      }
+      if (_mobileResizeTimer) clearTimeout(_mobileResizeTimer);
+      _mobileResizeTimer = setTimeout(() => {
+        _mobileResizeTimer = null;
+        requestAnimationFrame(performMobileResizeRecalc);
+      }, 120);
+    }
+
+    window.addEventListener('resize', () => {
+      if (getActiveProfile() !== 'mobile') {
+        updateFullscreenToolbarBtn();
+        const wrapper = document.getElementById('mokuro-reader-wrapper');
+        if (wrapper && wrapper.classList.contains('active')) {
+          wrapper.classList.toggle('is-mobile-ui', getActiveProfile() === 'mobile');
+          if (mokuroState.isCascade) {
+            applyCascadePageSizing();
+          } else {
+            clampPan();
+            applyCurrentZoomMode();
+          }
+        }
+        return;
+      }
+
+      const newW = window.innerWidth;
+      const newH = window.innerHeight;
+      if (newW === _lastViewportW && Math.abs(newH - _lastViewportH) < 150) {
+        return;
+      }
+      _lastViewportW = newW;
+      _lastViewportH = newH;
+      scheduleMobileResizeRecalc();
     });
+
+    window.addEventListener('orientationchange', () => {
+      if (getActiveProfile() !== 'mobile') return;
+      _pendingMobileAnchor = captureMobileReadingAnchor();
+      if (_mobileAnchorTimer) clearTimeout(_mobileAnchorTimer);
+      _mobileAnchorTimer = setTimeout(() => {
+        _mobileAnchorTimer = null;
+        _lastViewportW = window.innerWidth;
+        _lastViewportH = window.innerHeight;
+        if (window.visualViewport) {
+          _lastVVW = window.visualViewport.width;
+          _lastVVH = window.visualViewport.height;
+        }
+        requestAnimationFrame(performMobileResizeRecalc);
+      }, 120);
+    }, { passive: true });
+
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', () => {
+        if (getActiveProfile() !== 'mobile') return;
+        const vvW = window.visualViewport.width;
+        const vvH = window.visualViewport.height;
+        if (Math.abs(vvW - _lastVVW) < 1 && Math.abs(vvH - _lastVVH) < 150) {
+          return;
+        }
+        _lastVVW = vvW;
+        _lastVVH = vvH;
+        scheduleMobileResizeRecalc();
+      }, { passive: true });
+    }
 
     // Función para alternar modo Vertical / Horizontal
     function toggleCascadeMode(enable) {
