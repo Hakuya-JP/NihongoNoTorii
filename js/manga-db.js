@@ -240,6 +240,43 @@
     } catch(e) {}
   }
 
+  let persistenceRequested = false;
+
+  // Solicitar almacenamiento persistente una sola vez tras importar, sin bloquear ni mostrar diálogos
+  function requestPersistentStorageOnce() {
+    if (persistenceRequested) return;
+    persistenceRequested = true;
+    try {
+      if (navigator.storage && typeof navigator.storage.persist === 'function') {
+        navigator.storage.persist().catch(() => {});
+      }
+    } catch (e) {}
+  }
+
+  function isQuotaExceededError(err) {
+    if (!err) return false;
+    const name = err.name || '';
+    return name === 'QuotaExceededError' ||
+      name === 'NS_ERROR_DOM_QUOTA_REACHED' ||
+      err.code === 22 ||
+      (typeof err.message === 'string' && /quota/i.test(err.message));
+  }
+
+  // Cargar archivo ZIP/CBZ desde Blob/File o ArrayBuffer (compatibilidad sin migrar tomos antiguos)
+  async function loadZipFromFileBlob(fileBlob) {
+    if (!fileBlob) {
+      throw new Error('El tomo no tiene datos binarios guardados.');
+    }
+    const zip = new JSZip();
+    if (fileBlob instanceof ArrayBuffer || ArrayBuffer.isView(fileBlob)) {
+      return await zip.loadAsync(fileBlob);
+    }
+    if (typeof Blob !== 'undefined' && fileBlob instanceof Blob) {
+      return await zip.loadAsync(fileBlob);
+    }
+    return await zip.loadAsync(fileBlob);
+  }
+
   // Guardar un manga en IndexedDB (guarda el binario en STORE_NAME y la metadata en META_STORE_NAME)
   function saveMangaToDB(mangaData) {
     return openDB().then(db => {
@@ -249,21 +286,50 @@
           : [STORE_NAME];
         const tx = db.transaction(storeNames, 'readwrite');
         const store = tx.objectStore(STORE_NAME);
-        store.put(mangaData);
+        try {
+          store.put(mangaData);
 
-        const meta = extractMangaMetadata(mangaData);
-        if (db.objectStoreNames.contains(META_STORE_NAME)) {
-          const metaStore = tx.objectStore(META_STORE_NAME);
-          metaStore.put(meta);
+          const meta = extractMangaMetadata(mangaData);
+          if (db.objectStoreNames.contains(META_STORE_NAME)) {
+            const metaStore = tx.objectStore(META_STORE_NAME);
+            metaStore.put(meta);
+          }
+
+          tx.oncomplete = () => {
+            updateCachedManga(meta);
+            resolve(mangaData);
+          };
+          tx.onerror = (e) => reject(tx.error || (e && e.target && e.target.error) || e);
+          tx.onabort = (e) => reject(tx.error || (e && e.target && e.target.error) || e);
+        } catch (putErr) {
+          reject(putErr);
         }
-
-        tx.oncomplete = () => {
-          updateCachedManga(meta);
-          resolve(mangaData);
-        };
-        tx.onerror = (e) => reject(e);
       });
     });
+  }
+
+  // Guardar manga con respaldo a ArrayBuffer si IndexedDB rechaza Blob/File, y mensaje claro de cuota
+  async function saveMangaRecordWithFallback(mangaRecord) {
+    try {
+      await saveMangaToDB(mangaRecord);
+    } catch (err) {
+      if (typeof Blob !== 'undefined' && mangaRecord && mangaRecord.fileBlob instanceof Blob) {
+        try {
+          mangaRecord.fileBlob = await mangaRecord.fileBlob.arrayBuffer();
+          await saveMangaToDB(mangaRecord);
+          return;
+        } catch (fallbackErr) {
+          if (isQuotaExceededError(fallbackErr) || isQuotaExceededError(err)) {
+            throw new Error('No hay espacio suficiente en este dispositivo para guardar el tomo');
+          }
+          throw fallbackErr;
+        }
+      }
+      if (isQuotaExceededError(err)) {
+        throw new Error('No hay espacio suficiente en este dispositivo para guardar el tomo');
+      }
+      throw err;
+    }
   }
 
   // Obtener metadata de todos los mangas (ultra-rápido, sin cargar los Gigabytes de fileBlobs)
@@ -304,11 +370,44 @@
     });
   }
 
-  // Actualizar progreso de lectura
-  function updateMangaProgress(id, pageIndex) {
-    updateCachedProgress(id, pageIndex);
-
+  // Leer metadata ligera de un manga por ID (META_STORE_NAME -> caché -> null)
+  function getMangaMetaById(id) {
+    if (!id) return Promise.resolve(null);
     return openDB().then(db => {
+      if (!db.objectStoreNames.contains(META_STORE_NAME)) {
+        const cached = getCachedLibrary() || [];
+        return cached.find(m => m.id === id) || null;
+      }
+      return new Promise((resolve) => {
+        const tx = db.transaction([META_STORE_NAME], 'readonly');
+        const metaStore = tx.objectStore(META_STORE_NAME);
+        const req = metaStore.get(id);
+        req.onsuccess = () => {
+          if (req.result) {
+            resolve(req.result);
+          } else {
+            const cached = getCachedLibrary() || [];
+            resolve(cached.find(m => m.id === id) || null);
+          }
+        };
+        req.onerror = () => {
+          const cached = getCachedLibrary() || [];
+          resolve(cached.find(m => m.id === id) || null);
+        };
+      });
+    }).catch(() => {
+      const cached = getCachedLibrary() || [];
+      return cached.find(m => m.id === id) || null;
+    });
+  }
+
+  // Actualizar progreso de lectura (solo almacén ligero META_STORE_NAME + caché; respaldo a STORE_NAME si falta meta)
+  function updateMangaProgress(id, pageIndex) {
+    if (!id) return Promise.resolve(null);
+    updateCachedProgress(id, pageIndex);
+    const now = Date.now();
+
+    const fallbackFullUpdate = (db) => {
       return new Promise((resolve) => {
         const storeNames = db.objectStoreNames.contains(META_STORE_NAME)
           ? [STORE_NAME, META_STORE_NAME]
@@ -321,7 +420,7 @@
           const item = getReq.result;
           if (item) {
             item.lastPageRead = pageIndex;
-            item.lastReadAt = Date.now();
+            item.lastReadAt = now;
             store.put(item);
 
             if (db.objectStoreNames.contains(META_STORE_NAME)) {
@@ -334,6 +433,36 @@
           }
         };
         getReq.onerror = () => resolve(null);
+      });
+    };
+
+    return openDB().then(db => {
+      if (!db.objectStoreNames.contains(META_STORE_NAME)) {
+        return fallbackFullUpdate(db);
+      }
+      return new Promise((resolve) => {
+        const tx = db.transaction([META_STORE_NAME], 'readwrite');
+        const metaStore = tx.objectStore(META_STORE_NAME);
+        const getReq = metaStore.get(id);
+
+        getReq.onsuccess = () => {
+          const meta = getReq.result;
+          if (meta) {
+            const updatedMeta = {
+              ...meta,
+              lastPageRead: pageIndex,
+              lastReadAt: now
+            };
+            metaStore.put(updatedMeta);
+            tx.oncomplete = () => resolve(updatedMeta);
+            tx.onerror = () => fallbackFullUpdate(db).then(resolve);
+          } else {
+            fallbackFullUpdate(db).then(resolve);
+          }
+        };
+        getReq.onerror = () => {
+          fallbackFullUpdate(db).then(resolve);
+        };
       });
     });
   }
@@ -358,6 +487,34 @@
     });
   }
 
+  // Copiar lastPageRead y lastReadAt desde META_STORE_NAME dentro de la misma transacción
+  // para evitar que reescrituras sobre STORE_NAME pisen el progreso más reciente.
+  function mergeProgressFromMeta(tx, item, callback) {
+    if (!item || !tx || !tx.objectStoreNames || !tx.objectStoreNames.contains(META_STORE_NAME)) {
+      callback(item);
+      return;
+    }
+    try {
+      const metaStore = tx.objectStore(META_STORE_NAME);
+      const metaReq = metaStore.get(item.id);
+      metaReq.onsuccess = () => {
+        const meta = metaReq.result;
+        if (meta) {
+          if (typeof meta.lastPageRead === 'number') {
+            item.lastPageRead = meta.lastPageRead;
+          }
+          if (typeof meta.lastReadAt === 'number') {
+            item.lastReadAt = meta.lastReadAt;
+          }
+        }
+        callback(item);
+      };
+      metaReq.onerror = () => callback(item);
+    } catch (e) {
+      callback(item);
+    }
+  }
+
   // Actualizar portada personalizada de un manga en IndexedDB
   function updateMangaCover(id, coverDataUrl) {
     return openDB().then(db => {
@@ -368,24 +525,30 @@
         const tx = db.transaction(storeNames, 'readwrite');
         const store = tx.objectStore(STORE_NAME);
         const getReq = store.get(id);
+        let resultItem = null;
+        let resultMeta = null;
 
         getReq.onsuccess = () => {
           const item = getReq.result;
-          if (item) {
-            item.coverDataUrl = coverDataUrl;
-            store.put(item);
-            const meta = extractMangaMetadata(item);
+          if (!item) return;
+          mergeProgressFromMeta(tx, item, (mergedItem) => {
+            mergedItem.coverDataUrl = coverDataUrl;
+            store.put(mergedItem);
+            const meta = extractMangaMetadata(mergedItem);
             if (db.objectStoreNames.contains(META_STORE_NAME)) {
-              const metaStore = tx.objectStore(META_STORE_NAME);
-              metaStore.put(meta);
+              tx.objectStore(META_STORE_NAME).put(meta);
             }
-            updateCachedManga(meta);
-            resolve(item);
-          } else {
-            resolve(null);
-          }
+            resultItem = mergedItem;
+            resultMeta = meta;
+          });
         };
-        getReq.onerror = (e) => reject(e);
+        getReq.onerror = (e) => reject(tx.error || (e && e.target && e.target.error) || e);
+        tx.oncomplete = () => {
+          if (resultMeta) updateCachedManga(resultMeta);
+          resolve(resultItem);
+        };
+        tx.onerror = (e) => reject(tx.error || (e && e.target && e.target.error) || e);
+        tx.onabort = (e) => reject(tx.error || (e && e.target && e.target.error) || e);
       });
     });
   }
@@ -400,25 +563,31 @@
         const tx = db.transaction(storeNames, 'readwrite');
         const store = tx.objectStore(STORE_NAME);
         const getReq = store.get(id);
+        let resultItem = null;
+        let resultMeta = null;
 
         getReq.onsuccess = () => {
           const item = getReq.result;
-          if (item) {
-            if (newTitle !== undefined && newTitle !== null) item.title = newTitle;
-            if (newVolume !== undefined && newVolume !== null) item.volume = newVolume;
-            store.put(item);
-            const meta = extractMangaMetadata(item);
+          if (!item) return;
+          mergeProgressFromMeta(tx, item, (mergedItem) => {
+            if (newTitle !== undefined && newTitle !== null) mergedItem.title = newTitle;
+            if (newVolume !== undefined && newVolume !== null) mergedItem.volume = newVolume;
+            store.put(mergedItem);
+            const meta = extractMangaMetadata(mergedItem);
             if (db.objectStoreNames.contains(META_STORE_NAME)) {
-              const metaStore = tx.objectStore(META_STORE_NAME);
-              metaStore.put(meta);
+              tx.objectStore(META_STORE_NAME).put(meta);
             }
-            updateCachedManga(meta);
-            resolve(item);
-          } else {
-            resolve(null);
-          }
+            resultItem = mergedItem;
+            resultMeta = meta;
+          });
         };
-        getReq.onerror = (e) => reject(e);
+        getReq.onerror = (e) => reject(tx.error || (e && e.target && e.target.error) || e);
+        tx.oncomplete = () => {
+          if (resultMeta) updateCachedManga(resultMeta);
+          resolve(resultItem);
+        };
+        tx.onerror = (e) => reject(tx.error || (e && e.target && e.target.error) || e);
+        tx.onabort = (e) => reject(tx.error || (e && e.target && e.target.error) || e);
       });
     });
   }
@@ -434,26 +603,32 @@
         const tx = db.transaction(storeNames, 'readwrite');
         const store = tx.objectStore(STORE_NAME);
         const getReq = store.get(id);
+        let resultItem = null;
+        let resultMeta = null;
 
         getReq.onsuccess = () => {
           const item = getReq.result;
-          if (item) {
-            item.pages = pages;
-            item.hasOcr = pages.some(p => p.blocks && p.blocks.length > 0);
-            item.hasMokuro = item.hasOcr;
-            store.put(item);
-            const meta = extractMangaMetadata(item);
+          if (!item) return;
+          mergeProgressFromMeta(tx, item, (mergedItem) => {
+            mergedItem.pages = pages;
+            mergedItem.hasOcr = pages.some(p => p.blocks && p.blocks.length > 0);
+            mergedItem.hasMokuro = mergedItem.hasOcr;
+            store.put(mergedItem);
+            const meta = extractMangaMetadata(mergedItem);
             if (db.objectStoreNames.contains(META_STORE_NAME)) {
-              const metaStore = tx.objectStore(META_STORE_NAME);
-              metaStore.put(meta);
+              tx.objectStore(META_STORE_NAME).put(meta);
             }
-            updateCachedManga(meta);
-            resolve(item);
-          } else {
-            resolve(null);
-          }
+            resultItem = mergedItem;
+            resultMeta = meta;
+          });
         };
-        getReq.onerror = (e) => reject(e);
+        getReq.onerror = (e) => reject(tx.error || (e && e.target && e.target.error) || e);
+        tx.oncomplete = () => {
+          if (resultMeta) updateCachedManga(resultMeta);
+          resolve(resultItem);
+        };
+        tx.onerror = (e) => reject(tx.error || (e && e.target && e.target.error) || e);
+        tx.onabort = (e) => reject(tx.error || (e && e.target && e.target.error) || e);
       });
     });
   }
@@ -794,13 +969,14 @@
       addedAt: Date.now(),
       coverDataUrl: coverDataUrl,
       pages: pages,
-      // Almacenamos ArrayBuffer para compatibilidad total con IndexedDB en todos los navegadores
-      fileBlob: await file.arrayBuffer()
+      // Almacenamos el File/Blob directamente para evitar duplicar el archivo en memoria
+      fileBlob: file
     };
 
     if (progressCallback) progressCallback(95, 'Guardando en tu biblioteca local...');
 
-    await saveMangaToDB(mangaRecord);
+    await saveMangaRecordWithFallback(mangaRecord);
+    requestPersistentStorageOnce();
 
     const sessionUrls = new Map();
     for (const [fn, blob] of imageBlobs.entries()) {
@@ -882,10 +1058,16 @@
 
   // Cargar un manga guardado directamente en MokuroReader
   async function launchMangaFromDB(mangaId, seriesContext = null) {
-    const manga = await getMangaById(mangaId);
+    const [manga, meta] = await Promise.all([
+      getMangaById(mangaId),
+      getMangaMetaById(mangaId)
+    ]);
     if (!manga) {
       alert('No se encontró el manga solicitado en la base de datos.');
       return;
+    }
+    if (meta && typeof meta.lastPageRead === 'number') {
+      manga.lastPageRead = meta.lastPageRead;
     }
 
     // Comprobar y sanear portada extra de baja calidad en mangas ya guardados
@@ -937,8 +1119,7 @@
     // Si tiene fileBlob (CBZ/ZIP), re-extraer los Object URLs de las imágenes
     if (manga.fileBlob && typeof JSZip !== 'undefined') {
       try {
-        const zip = new JSZip();
-        const zipData = await zip.loadAsync(manga.fileBlob);
+        const zipData = await loadZipFromFileBlob(manga.fileBlob);
         const imageUrls = new Map();
 
         // Mapear todas las entradas del zip en un solo recorrido O(N)
@@ -1195,7 +1376,8 @@
     };
 
     if (progressCallback) progressCallback(95, 'Guardando en tu biblioteca local...');
-    await saveMangaToDB(mangaRecord);
+    await saveMangaRecordWithFallback(mangaRecord);
+    requestPersistentStorageOnce();
 
     // Guardar URLs de sesión
     const sessionUrls = new Map();
@@ -1214,10 +1396,17 @@
   // SUBIR Y VINCULAR ARCHIVO .MOKURO A UN MANGA YA GUARDADO
   // ========================================================================
   async function attachMokuroToManga(mangaId, mokuroFile) {
-    const manga = await getMangaById(mangaId);
+    const [manga, meta] = await Promise.all([
+      getMangaById(mangaId),
+      getMangaMetaById(mangaId)
+    ]);
     if (!manga) {
       alert('No se encontró el manga en la biblioteca.');
       return false;
+    }
+    if (meta) {
+      if (typeof meta.lastPageRead === 'number') manga.lastPageRead = meta.lastPageRead;
+      if (typeof meta.lastReadAt === 'number') manga.lastReadAt = meta.lastReadAt;
     }
 
     try {

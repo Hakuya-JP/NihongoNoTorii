@@ -1339,24 +1339,76 @@
     setTimeout(updateFullscreenToolbarBtn, 60);
   }
 
-  // Guardar última página leída y actualizar progreso en base de datos
+  const PROGRESS_THROTTLE_MS = 1500;
+  const progressThrottleMap = new Map();
+
+  function commitReadProgressToDB(mangaId, pageIdx) {
+    if (!mangaId || !window.ToriiMangaDB) return;
+    window.ToriiMangaDB.updateProgress(mangaId, pageIdx);
+
+    // Refrescar la cuadrícula de la biblioteca de forma diferida para que
+    // la portada frontal refleje el tomo que se está leyendo actualmente.
+    clearTimeout(window._mokuroGridRefreshTimer);
+    window._mokuroGridRefreshTimer = setTimeout(() => {
+      if (typeof window.ToriiMangaDB.renderGrid === 'function') {
+        window.ToriiMangaDB.renderGrid();
+      }
+    }, 1500);
+  }
+
+  function flushPendingReadProgress() {
+    progressThrottleMap.forEach((entry, mangaId) => {
+      if (entry.timerId) {
+        clearTimeout(entry.timerId);
+        entry.timerId = null;
+      }
+      if (entry.pendingPageIdx !== null) {
+        const idxToSave = entry.pendingPageIdx;
+        entry.pendingPageIdx = null;
+        entry.lastSentAt = Date.now();
+        commitReadProgressToDB(mangaId, idxToSave);
+      }
+    });
+  }
+
+  // Guardar última página leída y actualizar progreso en base de datos (con throttle de ~1.5s por tomo)
   function saveReadProgress(pageIdx) {
     if (!mokuroState.manga) return;
     try {
       const key = `torii_read_progress_${mokuroState.manga.title || 'untitled'}`;
       localStorage.setItem(key, pageIdx);
-      if (mokuroState.manga.id && window.ToriiMangaDB) {
-        window.ToriiMangaDB.updateProgress(mokuroState.manga.id, pageIdx);
+      const mangaId = mokuroState.manga.id;
+      if (mangaId && window.ToriiMangaDB) {
+        const now = Date.now();
+        let entry = progressThrottleMap.get(mangaId);
+        if (!entry) {
+          entry = { lastSentAt: 0, timerId: null, pendingPageIdx: null };
+          progressThrottleMap.set(mangaId, entry);
+        }
 
-        // Refrescar la cuadrícula de la biblioteca de forma diferida para que
-        // la portada frontal refleje el tomo que se está leyendo actualmente.
-        // Usamos debounce para no llamarla en cada cambio de página consecutivo.
-        clearTimeout(window._mokuroGridRefreshTimer);
-        window._mokuroGridRefreshTimer = setTimeout(() => {
-          if (typeof window.ToriiMangaDB.renderGrid === 'function') {
-            window.ToriiMangaDB.renderGrid();
+        if (now - entry.lastSentAt >= PROGRESS_THROTTLE_MS) {
+          if (entry.timerId) {
+            clearTimeout(entry.timerId);
+            entry.timerId = null;
           }
-        }, 1500);
+          entry.lastSentAt = now;
+          entry.pendingPageIdx = null;
+          commitReadProgressToDB(mangaId, pageIdx);
+        } else {
+          entry.pendingPageIdx = pageIdx;
+          if (!entry.timerId) {
+            const delay = Math.max(0, PROGRESS_THROTTLE_MS - (now - entry.lastSentAt));
+            entry.timerId = setTimeout(() => {
+              entry.timerId = null;
+              if (entry.pendingPageIdx !== null) {
+                const idxToSave = entry.pendingPageIdx;
+                entry.pendingPageIdx = null;
+                entry.lastSentAt = Date.now();
+                commitReadProgressToDB(mangaId, idxToSave);
+              }
+            }, delay);
+          }
+        }
       }
     } catch(e) {}
   }
@@ -3581,6 +3633,7 @@
 
   function closeReaderModal() {
     flushSaveMangaPages();
+    flushPendingReadProgress();
     const wrapper = document.getElementById('mokuro-reader-wrapper');
     const stage = document.getElementById('mokuro-stage');
     const container = document.getElementById('mokuro-pages-container');
@@ -4443,8 +4496,16 @@
     }
 
     // Guardar cambios pendientes al cerrar o recargar la pestaña del navegador
-    window.addEventListener('beforeunload', () => {
+    const flushOnExit = () => {
       flushSaveMangaPages();
+      flushPendingReadProgress();
+    };
+    window.addEventListener('beforeunload', flushOnExit);
+    window.addEventListener('pagehide', flushOnExit);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') {
+        flushPendingReadProgress();
+      }
     });
 
     // Cerrar torii-quick-popup al hacer clic o toque fuera de él
