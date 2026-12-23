@@ -1121,6 +1121,14 @@
       try {
         const zipData = await loadZipFromFileBlob(manga.fileBlob);
         const imageUrls = new Map();
+        const pagesList = manga.pages || [];
+        const totalPages = pagesList.length;
+
+        const isLazyMobile = () => (
+          window.MokuroReader &&
+          typeof window.MokuroReader.isLazyPagesActive === 'function' &&
+          window.MokuroReader.isLazyPagesActive()
+        );
 
         // Mapear todas las entradas del zip en un solo recorrido O(N)
         const entryMap = new Map();
@@ -1132,40 +1140,259 @@
           entryMap.set(clean.toLowerCase(), entry);
         });
 
-        // Función de extracción unitaria de imagen
-        const extractEntry = async (rawName) => {
-          if (!rawName) return '';
+        // Índice rápido: baseLower -> índices de página que usan esa imagen
+        const baseLowerToPageIndices = new Map();
+        const pageMetaKeys = pagesList.map((p, idx) => {
+          const rawName = (p && p.img_path) ? p.img_path : '';
           const baseName = rawName.replace(/\\/g, '/').split('/').pop().trim();
           const baseLower = baseName.toLowerCase();
-          if (imageUrls.has(baseLower)) return imageUrls.get(baseLower);
-
-          const entry = entryMap.get(baseLower) || entryMap.get(rawName.toLowerCase());
-          if (entry) {
-            const blob = await entry.async('blob');
-            const url = URL.createObjectURL(blob);
-            imageUrls.set(rawName, url);
-            imageUrls.set(baseName, url);
-            imageUrls.set(baseLower, url);
-            return url;
+          if (baseLower) {
+            if (!baseLowerToPageIndices.has(baseLower)) {
+              baseLowerToPageIndices.set(baseLower, []);
+            }
+            baseLowerToPageIndices.get(baseLower).push(idx);
           }
-          return '';
+          return { rawName, baseName, baseLower };
+        });
+
+        const inFlightExtractions = new Map();
+        let activePriorityCount = 0;
+        let mobileWindowState = {
+          active: false,
+          centerIdx: 0,
+          mode: 'paged',
+          conserveMin: 0,
+          conserveMax: Math.max(0, totalPages - 1),
+          prefetchToken: 0
         };
 
-        // Resolver asíncrono bajo demanda para saltos rápidos
+        const isBaseLowerInConserveWindow = (baseLower) => {
+          if (!mobileWindowState.active || !isLazyMobile()) return true;
+          const idxs = baseLowerToPageIndices.get(baseLower);
+          if (!idxs || idxs.length === 0) return true;
+          return idxs.some(i => i >= mobileWindowState.conserveMin && i <= mobileWindowState.conserveMax);
+        };
+
+        // Función de extracción unitaria de imagen con deduplicación (B2) y prioridad (B3)
+        const extractEntry = (rawName, options = {}) => {
+          if (!rawName) return Promise.resolve('');
+          const baseName = rawName.replace(/\\/g, '/').split('/').pop().trim();
+          const baseLower = baseName.toLowerCase();
+          const isPriority = !!(options && options.priority);
+          const force = !!(options && options.force);
+
+          if (!force && imageUrls.has(baseLower)) {
+            return Promise.resolve(imageUrls.get(baseLower));
+          }
+          if (inFlightExtractions.has(baseLower)) {
+            return inFlightExtractions.get(baseLower);
+          }
+
+          const entry = entryMap.get(baseLower) || entryMap.get(rawName.toLowerCase());
+          if (!entry) return Promise.resolve('');
+
+          if (isPriority) activePriorityCount++;
+
+          const promise = (async () => {
+            try {
+              const blob = await entry.async('blob');
+              if (!blob) return '';
+
+              // B5: Si salió de la ventana de conservación mientras se extraía, descartar sin guardar
+              if (isLazyMobile() && mobileWindowState.active && !isBaseLowerInConserveWindow(baseLower)) {
+                return '';
+              }
+
+              const url = URL.createObjectURL(blob);
+              // Doble comprobación tras crear el Object URL por si cambió la ventana
+              if (isLazyMobile() && mobileWindowState.active && !isBaseLowerInConserveWindow(baseLower)) {
+                URL.revokeObjectURL(url);
+                return '';
+              }
+
+              imageUrls.set(rawName, url);
+              imageUrls.set(baseName, url);
+              imageUrls.set(baseLower, url);
+              return url;
+            } catch (err) {
+              return '';
+            } finally {
+              if (isPriority) activePriorityCount = Math.max(0, activePriorityCount - 1);
+              inFlightExtractions.delete(baseLower);
+            }
+          })();
+
+          inFlightExtractions.set(baseLower, promise);
+          return promise;
+        };
+
+        // Construir Set de URLs protegidas (visibles, ventana DOM o adjuntas en #mokuro-stage)
+        const buildProtectedUrlsSet = (centerIdx, mode) => {
+          const protectedUrls = new Set();
+          const addPageUrl = (idx) => {
+            if (idx < 0 || idx >= totalPages) return;
+            const meta = pageMetaKeys[idx];
+            if (!meta || !meta.baseLower) return;
+            const u = imageUrls.get(meta.baseLower) || imageUrls.get(meta.rawName) || imageUrls.get(meta.baseName);
+            if (u) protectedUrls.add(u);
+          };
+
+          // 1. Páginas visibles / ventana DOM según modo
+          if (mode === 'cascade') {
+            for (let i = centerIdx - 2; i <= centerIdx + 3; i++) {
+              addPageUrl(i);
+            }
+          } else {
+            addPageUrl(centerIdx);
+            const readerState = window.MokuroReader && typeof window.MokuroReader.getState === 'function'
+              ? window.MokuroReader.getState()
+              : null;
+            if (readerState && readerState.isDoublePage) {
+              addPageUrl(centerIdx - 1);
+              addPageUrl(centerIdx + 1);
+            }
+          }
+
+          // 2. Páginas actualmente pobladas en el DOM
+          const container = document.getElementById('mokuro-pages-container');
+          if (container) {
+            container.querySelectorAll('.mokuro-page').forEach(p => {
+              if (p._isPopulated && p.id && p.id.startsWith('mokuro-page-')) {
+                const idx = parseInt(p.id.slice('mokuro-page-'.length), 10);
+                if (!isNaN(idx)) addPageUrl(idx);
+              }
+            });
+          }
+
+          // 3. Cualquier <img class="page-img"> adjunta dentro de #mokuro-stage
+          const stage = document.getElementById('mokuro-stage');
+          if (stage) {
+            stage.querySelectorAll('img.page-img').forEach(img => {
+              const attrSrc = img.getAttribute('src');
+              if (attrSrc) protectedUrls.add(attrSrc);
+              if (img.src) protectedUrls.add(img.src);
+            });
+          }
+
+          return protectedUrls;
+        };
+
+        // Prefetch secuencial en orden de cercanía al centro, cancelable y subordinado a peticiones prioritarias (B3)
+        const runSequentialPrefetch = async (centerIdx, extractMin, extractMax, token) => {
+          const queue = [];
+          for (let i = extractMin; i <= extractMax; i++) {
+            if (i < 0 || i >= totalPages) continue;
+            const meta = pageMetaKeys[i];
+            if (meta && meta.baseLower && !imageUrls.has(meta.baseLower)) {
+              queue.push(i);
+            }
+          }
+          queue.sort((a, b) => Math.abs(a - centerIdx) - Math.abs(b - centerIdx));
+
+          for (const idx of queue) {
+            if (!isLazyMobile() || mobileWindowState.prefetchToken !== token) return;
+            // Ceder el paso si hay peticiones de render prioritarias en curso
+            while (activePriorityCount > 0) {
+              if (mobileWindowState.prefetchToken !== token) return;
+              await new Promise(r => setTimeout(r, 15));
+            }
+            if (mobileWindowState.prefetchToken !== token) return;
+            const p = pagesList[idx];
+            if (p && p.img_path) {
+              await extractEntry(p.img_path, { priority: false });
+            }
+          }
+        };
+
+        // Sincronizar ventana de páginas en móvil (B4)
+        imageUrls.syncMobileWindow = (centerIdx, mode = 'paged') => {
+          if (!isLazyMobile() || totalPages === 0) return;
+
+          const clampedCenter = Math.max(0, Math.min(totalPages - 1, centerIdx || 0));
+          let extractMin, extractMax, conserveMin, conserveMax;
+          if (mode === 'cascade') {
+            extractMin = Math.max(0, clampedCenter - 2);
+            extractMax = Math.min(totalPages - 1, clampedCenter + 4);
+            conserveMin = Math.max(0, clampedCenter - 6);
+            conserveMax = Math.min(totalPages - 1, clampedCenter + 10);
+          } else {
+            extractMin = Math.max(0, clampedCenter - 2);
+            extractMax = Math.min(totalPages - 1, clampedCenter + 6);
+            conserveMin = Math.max(0, clampedCenter - 6);
+            conserveMax = Math.min(totalPages - 1, clampedCenter + 12);
+          }
+
+          mobileWindowState.active = true;
+          mobileWindowState.centerIdx = clampedCenter;
+          mobileWindowState.mode = mode;
+          mobileWindowState.conserveMin = conserveMin;
+          mobileWindowState.conserveMax = conserveMax;
+          mobileWindowState.prefetchToken++;
+          const currentToken = mobileWindowState.prefetchToken;
+
+          // Construir Set de URLs protegidas antes de revocar
+          const protectedUrls = buildProtectedUrlsSet(clampedCenter, mode);
+          const evictedIndices = [];
+          const urlsToRevoke = new Set();
+
+          for (let i = 0; i < totalPages; i++) {
+            if (i >= conserveMin && i <= conserveMax) continue;
+            const meta = pageMetaKeys[i];
+            if (!meta || !meta.baseLower) continue;
+
+            const url = imageUrls.get(meta.baseLower) || imageUrls.get(meta.rawName) || imageUrls.get(meta.baseName);
+            if (!url || protectedUrls.has(url)) continue;
+
+            // Verificar que ninguna página dentro de [conserveMin, conserveMax] comparta la misma clave
+            const sharedIdxs = baseLowerToPageIndices.get(meta.baseLower) || [];
+            const usedInConserve = sharedIdxs.some(si => si >= conserveMin && si <= conserveMax);
+            if (usedInConserve) continue;
+
+            imageUrls.delete(meta.rawName);
+            imageUrls.delete(meta.baseName);
+            imageUrls.delete(meta.baseLower);
+            urlsToRevoke.add(url);
+            evictedIndices.push(i);
+          }
+
+          if (evictedIndices.length > 0 && window.MokuroReader && typeof window.MokuroReader.invalidatePageCache === 'function') {
+            window.MokuroReader.invalidatePageCache(evictedIndices);
+          }
+          urlsToRevoke.forEach(u => {
+            try { URL.revokeObjectURL(u); } catch (e) {}
+          });
+
+          runSequentialPrefetch(clampedCenter, extractMin, extractMax, currentToken);
+        };
+
+        // Resolver asíncrono bajo demanda para saltos rápidos y páginas diferidas
         imageUrls.resolveAsync = extractEntry;
 
-        const startIdx = Math.max(0, Math.min(manga.pages.length - 1, manga.lastPageRead || 0));
+        const startIdx = Math.max(0, Math.min(totalPages - 1, manga.lastPageRead || 0));
+        const lazyOnOpen = isLazyMobile();
         const urgentIndices = new Set();
-        // Páginas prioritarias para apertura instantánea (inicio + adyacentes)
-        for (let j = Math.max(0, startIdx - 1); j <= Math.min(manga.pages.length - 1, startIdx + 4); j++) {
-          urgentIndices.add(j);
-        }
-        urgentIndices.add(0);
 
-        // Extraer en paralelo solo las páginas iniciales prioritarias (< 120ms)
+        if (lazyOnOpen) {
+          // B1: En móvil solo extraer ventana inicial [startIdx-2, startIdx+6]
+          for (let j = Math.max(0, startIdx - 2); j <= Math.min(totalPages - 1, startIdx + 6); j++) {
+            urgentIndices.add(j);
+          }
+          mobileWindowState.active = true;
+          mobileWindowState.centerIdx = startIdx;
+          mobileWindowState.conserveMin = Math.max(0, startIdx - 6);
+          mobileWindowState.conserveMax = Math.min(totalPages - 1, startIdx + 12);
+        } else {
+          // Escritorio: comportamiento original (6 páginas prioritarias + inicio)
+          for (let j = Math.max(0, startIdx - 1); j <= Math.min(totalPages - 1, startIdx + 4); j++) {
+            urgentIndices.add(j);
+          }
+          urgentIndices.add(0);
+        }
+
+        // Extraer en paralelo las páginas iniciales prioritarias
         await Promise.all(Array.from(urgentIndices).map(idx => {
-          const p = manga.pages[idx];
-          return p ? extractEntry(p.img_path || '') : Promise.resolve('');
+          const p = pagesList[idx];
+          return p ? extractEntry(p.img_path || '', { priority: true }) : Promise.resolve('');
         }));
 
         // Guardar en caché de sesión para reaperturas instantáneas
@@ -1184,9 +1411,14 @@
         applySeriesContext(state);
         MokuroReader.open();
 
-        // En segundo plano y sin bloquear la interfaz, extraer el resto de páginas en lotes
+        // En móvil con lazy activo NO lanzamos extracción completa en segundo plano
+        if (lazyOnOpen) {
+          return;
+        }
+
+        // Escritorio: en segundo plano y sin bloquear la interfaz, extraer el resto de páginas en lotes
         const remainingIndices = [];
-        for (let i = 0; i < manga.pages.length; i++) {
+        for (let i = 0; i < totalPages; i++) {
           if (!urgentIndices.has(i)) remainingIndices.push(i);
         }
 
@@ -1194,7 +1426,7 @@
           if (curIdx >= remainingIndices.length) return;
           const slice = remainingIndices.slice(curIdx, curIdx + 6);
           Promise.all(slice.map(i => {
-            const p = manga.pages[i];
+            const p = pagesList[i];
             return p ? extractEntry(p.img_path || '') : Promise.resolve('');
           })).then(() => {
             if (curIdx + 6 < remainingIndices.length) {

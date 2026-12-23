@@ -49,8 +49,20 @@
     return window.innerWidth <= 820;
   }
 
+  const LAZY_PAGES_MOBILE = true;
+
   function getActiveProfile() {
     return isMobileDeviceDetected() ? 'mobile' : 'desktop';
+  }
+
+  function isLazyPagesActive() {
+    if (getActiveProfile() !== 'mobile') return false;
+    try {
+      const override = localStorage.getItem('torii_lazy_pages');
+      if (override === '0') return false;
+      if (override === '1') return true;
+    } catch (e) {}
+    return LAZY_PAGES_MOBILE;
   }
 
   // Calcular la posición exacta del tooltip respecto al thumb del slider
@@ -903,6 +915,17 @@
 
 
   let currentMangaKey = null;
+  let _lastMobileWindowKey = null;
+
+  function notifyMobileWindow(centerIdx, mode) {
+    if (!isLazyPagesActive()) return;
+    if (!mokuroState.imageUrls || typeof mokuroState.imageUrls.syncMobileWindow !== 'function') return;
+    const mangaId = mokuroState.manga ? (mokuroState.manga.id || mokuroState.manga.title || '') : '';
+    const key = `${mangaId}|${centerIdx}|${mode}`;
+    if (key === _lastMobileWindowKey) return;
+    _lastMobileWindowKey = key;
+    mokuroState.imageUrls.syncMobileWindow(centerIdx, mode);
+  }
 
   // Resolver URL de imagen en el mapa de imágenes locales
   function getImageUrl(imgPath) {
@@ -927,7 +950,10 @@
       if (kBase === baseLower) return url;
     }
 
-    // 3. Fallback a la ruta tal cual
+    // 3. Si existe resolveAsync, devolver '' para resolver bajo demanda; si no, fallback a ruta tal cual
+    if (mokuroState.imageUrls && typeof mokuroState.imageUrls.resolveAsync === 'function') {
+      return '';
+    }
     return clean;
   }
 
@@ -1521,6 +1547,7 @@
     if (mangaKey !== currentMangaKey) {
       container.innerHTML = '';
       currentMangaKey = mangaKey;
+      _lastMobileWindowKey = null;
     }
 
     const pages = mokuroState.manga.pages || [];
@@ -1698,6 +1725,9 @@
 
       container.appendChild(pageEl);
     });
+
+    // Sincronizar ventana bajo demanda en móvil (modo paginado)
+    notifyMobileWindow(mokuroState.currentPageIdx, 'paged');
 
     // Guardar última página leída
     saveReadProgress(mokuroState.currentPageIdx);
@@ -2415,10 +2445,24 @@
   function populatePageContent(pageDiv, pageData, pageIdx) {
     if (!pageDiv || pageDiv._isPopulated) return;
 
+    const hasResolveAsync = !!(mokuroState.imageUrls && typeof mokuroState.imageUrls.resolveAsync === 'function');
+
     if (pageDiv._cachedNodes && pageDiv._cachedNodes.length > 0) {
-      pageDiv._cachedNodes.forEach(node => pageDiv.appendChild(node));
-      pageDiv._isPopulated = true;
-      return;
+      const cachedImg = pageDiv._cachedNodes[0];
+      const cachedSrc = cachedImg && cachedImg.getAttribute ? cachedImg.getAttribute('src') : '';
+      const currentResolved = getImageUrl(pageData.img_path);
+      const isCachedValid = !!(cachedSrc && (!hasResolveAsync || currentResolved));
+
+      if (isCachedValid) {
+        pageDiv._cachedNodes.forEach(node => pageDiv.appendChild(node));
+        pageDiv._isPopulated = true;
+        return;
+      }
+
+      if (cachedImg && cachedImg.tagName === 'IMG') {
+        cachedImg.removeAttribute('src');
+      }
+      pageDiv._cachedNodes = null;
     }
 
     const baseW = pageData.img_width || 800;
@@ -2430,12 +2474,33 @@
     img.alt = `Página ${pageIdx + 1}`;
     img.loading = 'lazy';
     img.decoding = 'async';
-    img.src = imgSrc || '';
 
-    // Si la imagen todavía se está descomprimiendo en segundo plano, resolverla bajo demanda
-    if (!imgSrc && mokuroState.imageUrls && typeof mokuroState.imageUrls.resolveAsync === 'function') {
-      mokuroState.imageUrls.resolveAsync(pageData.img_path).then(resolvedUrl => {
-        if (resolvedUrl && (!img.src || img.src === window.location.href)) {
+    if (imgSrc) {
+      img.src = imgSrc;
+    } else if (!hasResolveAsync) {
+      img.src = '';
+    }
+
+    const renderPageLoadError = () => {
+      console.warn(`No se pudo cargar la imagen para la página ${pageIdx + 1}: ${imgSrc || pageData.img_path || ''}`);
+      pageDiv.innerHTML = `
+        <div style="padding: 40px 20px; text-align: center; color: #e53935; background: #fff; width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; box-sizing: border-box;">
+          <div style="font-size: 2.5rem; margin-bottom: 10px;">⚠️</div>
+          <h4 style="margin: 0 0 8px; color: #d32f2f;">Error al cargar la imagen</h4>
+          <p style="color: #666; font-size: 0.85rem; margin: 0 0 5px; word-break: break-all;">${escapeHtml(pageData.img_path || '')}</p>
+        </div>
+      `;
+    };
+
+    // Si la imagen todavía no está extraída en memoria, resolverla bajo demanda
+    if (!imgSrc && hasResolveAsync) {
+      mokuroState.imageUrls.resolveAsync(pageData.img_path, { priority: true }).then(resolvedUrl => {
+        if (
+          resolvedUrl &&
+          pageDiv._isPopulated &&
+          img.parentNode === pageDiv &&
+          getImageUrl(pageData.img_path) === resolvedUrl
+        ) {
           img.src = resolvedUrl;
         }
       }).catch(() => {});
@@ -2456,14 +2521,32 @@
     };
 
     img.onerror = function() {
-      console.warn(`No se pudo cargar la imagen para la página ${pageIdx + 1}: ${imgSrc}`);
-      pageDiv.innerHTML = `
-        <div style="padding: 40px 20px; text-align: center; color: #e53935; background: #fff; width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; box-sizing: border-box;">
-          <div style="font-size: 2.5rem; margin-bottom: 10px;">⚠️</div>
-          <h4 style="margin: 0 0 8px; color: #d32f2f;">Error al cargar la imagen</h4>
-          <p style="color: #666; font-size: 0.85rem; margin: 0 0 5px; word-break: break-all;">${escapeHtml(pageData.img_path || '')}</p>
-        </div>
-      `;
+      const canRetryMobile = (getActiveProfile() === 'mobile') &&
+        mokuroState.imageUrls &&
+        typeof mokuroState.imageUrls.resolveAsync === 'function';
+      if (canRetryMobile && !img._retriedExtract) {
+        img._retriedExtract = true;
+        pageDiv._cachedNodes = null;
+        img.removeAttribute('src');
+        mokuroState.imageUrls.resolveAsync(pageData.img_path, { priority: true, force: true }).then(retryUrl => {
+          if (
+            retryUrl &&
+            pageDiv._isPopulated &&
+            img.parentNode === pageDiv &&
+            getImageUrl(pageData.img_path) === retryUrl
+          ) {
+            img.src = retryUrl;
+          } else if (pageDiv._isPopulated && img.parentNode === pageDiv) {
+            renderPageLoadError();
+          }
+        }).catch(() => {
+          if (pageDiv._isPopulated && img.parentNode === pageDiv) {
+            renderPageLoadError();
+          }
+        });
+        return;
+      }
+      renderPageLoadError();
     };
 
     const ocrLayer = buildOcrLayer(pageData, pageDiv, baseW, baseH);
@@ -2474,13 +2557,29 @@
     pageDiv._isPopulated = true;
   }
 
-  // Desmontar imagen y OCR para mantener el DOM y VRAM libres
+  // Desmontar imagen y OCR para mantener el DOM y VRAM libres (preservando width/height del contenedor)
   function depopulatePageContent(pageDiv) {
     if (!pageDiv || !pageDiv._isPopulated) return;
     while (pageDiv.firstChild) {
       pageDiv.removeChild(pageDiv.firstChild);
     }
     pageDiv._isPopulated = false;
+  }
+
+  // Invalidar nodos cacheados de páginas cuyas Object URLs fueron revocadas en móvil
+  function invalidatePageCache(idxs) {
+    if (!idxs) return;
+    const list = Array.isArray(idxs) ? idxs : Array.from(idxs);
+    list.forEach(idx => {
+      const pageEl = document.getElementById(`mokuro-page-${idx}`);
+      if (!pageEl || !pageEl._cachedNodes) return;
+      pageEl._cachedNodes.forEach(node => {
+        if (node && node.tagName === 'IMG') {
+          node.removeAttribute('src');
+        }
+      });
+      pageEl._cachedNodes = null;
+    });
   }
 
   // Construir nodo DOM para una página completa
@@ -2516,6 +2615,8 @@
         }
       }
     }
+
+    notifyMobileWindow(centerIdx, 'cascade');
   }
 
   function escapeHtml(str) {
@@ -4656,6 +4757,30 @@
     });
   });
 
+  function getDebugStats() {
+    const perfil = getActiveProfile();
+    const lazyActivo = isLazyPagesActive();
+    const uniqueUrls = new Set();
+    if (mokuroState.imageUrls && typeof mokuroState.imageUrls.values === 'function') {
+      for (const u of mokuroState.imageUrls.values()) {
+        if (u) uniqueUrls.add(u);
+      }
+    }
+    const container = document.getElementById('mokuro-pages-container');
+    let paginasPobladas = 0;
+    if (container) {
+      container.querySelectorAll('.mokuro-page').forEach(p => {
+        if (p._isPopulated) paginasPobladas++;
+      });
+    }
+    return {
+      perfil,
+      lazyActivo,
+      urlsActivas: uniqueUrls.size,
+      paginasPobladas
+    };
+  }
+
   // Exponer API global
   window.MokuroReader = {
     open: openReaderModal,
@@ -4666,6 +4791,10 @@
     goToPage: goToPage,
     exportMokuro: exportCurrentMokuroJson,
     flushSave: flushSaveMangaPages,
+    getActiveProfile: getActiveProfile,
+    isLazyPagesActive: isLazyPagesActive,
+    invalidatePageCache: invalidatePageCache,
+    getDebugStats: getDebugStats,
     getState: () => mokuroState
   };
 
